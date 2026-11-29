@@ -1,0 +1,12 @@
+# One-click deploy on Render's free plan: Dashboard -> New -> Blueprint -> pick this repo.
+# The free instance sleeps after 15 minutes without visitors and takes about a minute to wake up.
+# Saved complaints live in SQLite inside the container, so they reset when it restarts (fine for a demo).
+services:
+  - type: web
+    name: thagi-report
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "3000"

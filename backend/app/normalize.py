@@ -1,0 +1,155 @@
+"""Text clean-up for spoken Hindi / English / Hinglish input.
+
+Speech-to-text output is messy: "bees hazaar", "es bee eye", "abc at the rate ybl",
+"49 999". These helpers turn it into something the extractor can read reliably.
+"""
+from __future__ import annotations
+
+import difflib
+import re
+from typing import Optional
+
+from .vocab import BANKS, MULTIPLIERS, REMOTE_APPS, UNITS, UPI_APPS
+
+DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+OTHER_INDIC = re.compile(
+    r"[ঀ-৿਀-੿઀-૿଀-୿஀-௿ఀ-౿ಀ-೿ഀ-ൿ]"
+)
+HINDI_MARKERS = {
+    "hai", "tha", "thi", "mujhe", "mera", "meri", "mere", "maine", "kar", "karo", "kiya", "ke", "ki", "ka",
+    "se", "pe", "par", "nahi", "gaye", "gaya", "aaya", "aayi", "bola", "boli", "kaha", "aur", "phir", "ko", "mein",
+    "hum", "raha", "rahi", "kat", "bheje", "diya", "liya", "wala", "abhi", "kya", "ji", "baje",
+}
+
+# Common Devanagari words -> romanised, so the same rules work on Hindi script.
+DEVANAGARI_MAP = {
+    "रुपये": "rupaye", "रुपए": "rupaye", "रूपये": "rupaye", "हजार": "hazaar", "हज़ार": "hazaar", "लाख": "lakh",
+    "सौ": "sau", "कट": "kat", "गए": "gaye", "गये": "gaye", "बजे": "baje", "बैंक": "bank", "कॉल": "call",
+    "लिंक": "link", "नहीं": "nahi", "हाँ": "haan", "हां": "haan", "सही": "sahi", "गलत": "galat", "पुलिस": "police",
+    "बिजली": "bijli", "बिल": "bill", "नौकरी": "naukri", "आया": "aaya", "मुझे": "mujhe", "मेरे": "mere", "से": "se",
+    "पे": "pe", "पर": "par", "और": "aur", "फिर": "phir", "था": "tha", "है": "hai", "एक": "ek", "दो": "do",
+    "तीन": "teen", "चार": "char", "पांच": "paanch", "पाँच": "paanch", "दस": "das", "बीस": "bees", "पचास": "pachaas",
+    "ओटीपी": "otp", "पिन": "pin", "केवाईसी": "kyc", "व्हाट्सएप": "whatsapp", "मैसेज": "message",
+}
+DEV_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+
+def hindi_score(text: str) -> float:
+    """Share of words that are clearly Hindi (romanised or Devanagari)."""
+    if DEVANAGARI.search(text):
+        return 1.0
+    words = re.findall(r"[a-zA-Z]+", text.lower())
+    return sum(1 for w in words if w in HINDI_MARKERS) / max(len(words), 1)
+
+
+def detect_language(text: str) -> str:
+    """Return 'hi' (Hindi/Hinglish), 'en' (English) or 'other' (another Indian script)."""
+    if OTHER_INDIC.search(text) and not DEVANAGARI.search(text):
+        return "other"
+    if DEVANAGARI.search(text):
+        return "hi"
+    words = re.findall(r"[a-zA-Z]+", text.lower())
+    if not words:
+        return "hi"
+    hits = sum(1 for w in words if w in HINDI_MARKERS)
+    return "hi" if hits >= 2 or hits / max(len(words), 1) > 0.12 else "en"
+
+
+def romanise_devanagari(text: str) -> str:
+    text = text.translate(DEV_DIGITS)
+    for dev, rom in sorted(DEVANAGARI_MAP.items(), key=lambda kv: -len(kv[0])):
+        text = text.replace(dev, f" {rom} ")
+    return text
+
+
+def _words_to_number(tokens: list[str]) -> Optional[int]:
+    """'bees hazaar' -> 20000, 'ek lakh pachaas hazaar' -> 150000, '1.5 lakh' -> 150000."""
+    total, current, seen = 0.0, 0.0, False
+    for tok in tokens:
+        if re.fullmatch(r"\d+(\.\d+)?", tok):
+            current += float(tok)
+            seen = True
+        elif tok in UNITS:
+            current += UNITS[tok]
+            seen = True
+        elif tok in MULTIPLIERS and seen:
+            mult = MULTIPLIERS[tok]
+            if mult >= 1000:
+                total += (current or 1) * mult
+                current = 0
+            else:
+                current = (current or 1) * mult
+        else:
+            return None
+    value = total + current
+    return int(round(value)) if seen and value > 0 else None
+
+
+NUMBER_WORD = "|".join(sorted(map(re.escape, list(UNITS) + list(MULTIPLIERS)), key=len, reverse=True))
+NUM_PHRASE = re.compile(
+    rf"\b((?:(?:\d+(?:\.\d+)?|{NUMBER_WORD})\s*)+(?:{'|'.join(map(re.escape, MULTIPLIERS))}))\b",
+    re.IGNORECASE,
+)
+
+
+def convert_number_words(text: str) -> str:
+    """Replace phrases like 'bees hazaar' or '20k' or '1.5 lakh' with digits."""
+
+    def repl(m: re.Match) -> str:
+        phrase = m.group(1)
+        tokens = re.findall(r"\d+(?:\.\d+)?|[a-zA-Z]+", phrase.lower())
+        value = _words_to_number(tokens)
+        return str(value) if value else phrase
+
+    text = re.sub(r"\b(\d+(?:\.\d+)?)\s?k\b", lambda m: str(int(float(m.group(1)) * 1000)), text, flags=re.I)
+    return NUM_PHRASE.sub(repl, text)
+
+
+def normalise(text: str) -> str:
+    """Full clean-up used before extraction."""
+    t = romanise_devanagari(text)
+    t = t.replace("₹", " rs ")
+    t = re.sub(r"\bat\s*the\s*rate(\s*of)?\b", "@", t, flags=re.I)        # "abc at the rate ybl"
+    t = re.sub(r"(\w)\s+@\s+(\w)", r"\1@\2", t)
+    t = re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", t)                             # 49,999 -> 49999
+    t = re.sub(r"(?<=\d) (?=\d{3}\b)", "", t)                               # "49 999" -> 49999
+    t = re.sub(r"(\d{1,2})\s*[.:]\s*(\d{2})\s*(?=baje|pe|par|am|pm|\b)", r"\1:\2 ", t)  # 12.40 -> 12:40
+    t = convert_number_words(t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _fuzzy_lookup(text: str, table: dict[str, list[str]], cutoff: float = 0.86) -> list[str]:
+    low = f" {text.lower()} "
+    found: list[str] = []
+    for canonical, variants in table.items():
+        for v in variants:
+            if re.search(rf"(?<![a-z]){re.escape(v.strip())}(?![a-z])", low):
+                found.append(canonical)
+                break
+    if found:
+        return found
+    # fuzzy match single words against short aliases ("hdfcc", "icic")
+    words = re.findall(r"[a-z]{3,}", low)
+    for canonical, variants in table.items():
+        singles = [v for v in variants if " " not in v.strip()]
+        for w in words:
+            if difflib.get_close_matches(w, singles, n=1, cutoff=cutoff):
+                found.append(canonical)
+                break
+    return found
+
+
+def find_banks(text: str) -> list[str]:
+    return _fuzzy_lookup(text, BANKS)
+
+
+def find_upi_apps(text: str) -> list[str]:
+    return _fuzzy_lookup(text, UPI_APPS)
+
+
+def find_remote_apps(text: str) -> list[str]:
+    return _fuzzy_lookup(text, REMOTE_APPS, cutoff=0.9)
+
+
+def word_count(text: str) -> int:
+    return len(re.findall(r"\w+", text))

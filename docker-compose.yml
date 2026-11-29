@@ -1,0 +1,28 @@
+# Start everything with:  docker compose up --build
+# Then open http://localhost:3000
+# No keys are needed. Optional keys are read from a .env file if you create one (see .env.example).
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      WISPR_API_KEY: ${WISPR_API_KEY:-}
+      WISPR_API_URL: ${WISPR_API_URL:-https://platform-api.wisprflow.ai/api/v1/dash/api}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      BANK_FRAUD_EMAIL: ${BANK_FRAUD_EMAIL:-}
+      PARTNER_API_URL: ${PARTNER_API_URL:-}
+      PARTNER_API_KEY: ${PARTNER_API_KEY:-}
+    volumes:
+      - thagi-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  thagi-data:
