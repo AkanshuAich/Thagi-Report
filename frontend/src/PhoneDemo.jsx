@@ -17,8 +17,8 @@ const LINE = "1800 309 1930";
 function readAloudDemo(m) {
   if (!m) return "";
   return m.body.includes("49999")
-    ? "Dear UPI user, A C X 4521 debited by 49,999 on date 28 Nov 26, trf to KYC help, ref no 4335 1288 760, SBI"
-    : "SBI, rupees 20,000 debited from A C XX4521 on 28-11-26 13:05 to VPA kyc help, UPI ref no 4335 1300 9128";
+    ? "Dear UPI user, A C X 4521 debited by 49,999 today, trf to KYC help, ref no 4335 1288 760, SBI"
+    : "SBI, rupees 20,000 debited from A C XX4521 today at 13:05 to VPA kyc help, UPI ref no 4335 1300 9128";
 }
 const CALLER = "9876500001";
 const ui = UI.hi;
@@ -289,7 +289,6 @@ export default function PhoneDemo() {
             <p className="muted">No internet, no app, no helper. Just a missed call.</p>
           </div>
         </div>
-        <a className="btn btn--line btn--small" href="/">Smartphone app</a>
       </header>
 
       <main className="phone-layout">

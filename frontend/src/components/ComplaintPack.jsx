@@ -16,7 +16,12 @@ function CopyButton({ text, ui }) {
           setDone(true);
           setTimeout(() => setDone(false), 1500);
         } catch {
-          /* clipboard blocked: user can still select the text */
+          // clipboard blocked (some phones and in-app browsers): download it as a text file instead
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+          a.download = "thagi-report.txt";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
         }
       }}
     >
@@ -47,6 +52,7 @@ export default function ComplaintPack({ pack, id, ui, lang }) {
         <p className="pack__id">{id}</p>
       </div>
       <a className="btn btn--alert btn--wide" href="tel:1930">{ui.call1930}</a>
+      <p className="safety-line">{ui.safety}</p>
 
       <div className="tabs" role="tablist">
         {ui.tabs.map((name, i) => (
@@ -107,11 +113,17 @@ export default function ComplaintPack({ pack, id, ui, lang }) {
 
       {tab === 2 && (
         <div className="panel" role="tabpanel">
+          {pack.bank_email.phone && (
+            <p className="bank-desk">
+              {ui.bankDesk} <a href={`tel:${pack.bank_email.phone.replace(/\s/g, "")}`}><b>{pack.bank_email.phone}</b></a>
+              {pack.bank_email.to && <> · {pack.bank_email.to}</>}
+            </p>
+          )}
           <p className="subject">{pack.bank_email.subject}</p>
           <pre className="script script--plain">{pack.bank_email.body}</pre>
           <div className="row">
             <CopyButton text={`${pack.bank_email.subject}\n\n${pack.bank_email.body}`} ui={ui} />
-            <a className="btn btn--line" href={`mailto:?subject=${encodeURIComponent(pack.bank_email.subject)}&body=${encodeURIComponent(pack.bank_email.body)}`}>Email</a>
+            <a className="btn btn--line" href={`mailto:${pack.bank_email.to || ""}?subject=${encodeURIComponent(pack.bank_email.subject)}&body=${encodeURIComponent(pack.bank_email.body)}`}>Email</a>
           </div>
         </div>
       )}

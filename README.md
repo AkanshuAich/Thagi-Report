@@ -37,6 +37,16 @@ Open **http://localhost:3000**. No keys and no `.env` file are needed. Press **"
 
 Have the Wispr Flow app running, click the seal and hold **Ctrl + Win** (Windows) or **Fn** (Mac) to speak.
 
+### Put it online for free (Render)
+
+1. Push this repo to GitHub (public).
+2. On [render.com](https://render.com), sign in with GitHub, then **New → Blueprint** and pick the repo. `render.yaml`
+   sets up a free Docker web service. No card and no keys are needed.
+3. After the first build (about 5 minutes) the app is live at `https://thagi-report.onrender.com` (or similar).
+
+The free instance sleeps after 15 minutes with no visitors and takes about a minute to wake, so open the link once
+before a demo. Saved complaints reset when it restarts.
+
 ### Run without Docker (for development)
 
 ```bash
@@ -52,7 +62,13 @@ npm install
 npm run dev
 ```
 
+On Windows, double-click `run-dev.cmd`: backend on 8010, app on http://127.0.0.1:5180 (avoids ports 3000, 5173, 8000, 8001).
+
 Tests: `cd backend && pytest -q`
+
+Stress test (60 off-script stories through the real engine and chat): `cd backend && python -m eval.stress`.
+It writes `eval/report.md`. The held-out set was written after the bug fixes and never tuned on, so its numbers are the
+honest ones to quote.
 
 ---
 
@@ -114,6 +130,87 @@ The full list is at `GET /api/vocabulary`.
 
 Our own voice replies use the browser's text-to-speech and are always shown as text too. When the Wispr shortcut
 is pressed, the app stops talking so Wispr Flow only hears the person.
+
+## One chat number: check a call, or report a fraud (`/chat`)
+
+The Thagi Report chat number (WhatsApp in production) does two jobs, both by speaking:
+
+| Moment | What the person sends | What comes back |
+| --- | --- | --- |
+| **Still on a suspicious call** | "CBI officer bol raha hai, video call pe hoon, paise transfer karo" | 🔴 scam / 🟠 suspicious / 🟢 no known signs, the reason in one line, and what to do now |
+| **Money already gone** (minutes or days later) | The story, corrections, the forwarded bank SMS | The same read-back, matching and complaint pack as the app, sent as chat messages |
+| **Coming back later** | "Ab kya karun?" | The next steps for their saved complaint |
+
+- **The scam check** (`app/scam_check.py`) is rule-based on purpose, so every verdict comes with its reason. It knows digital arrest,
+  OTP/PIN requests, remote-access apps, "scan to receive money", fake KYC, courier, job/task, investment, electricity bill,
+  lottery and fake family emergencies. A possible real emergency is never called a scam outright.
+- **If money has already gone**, the same message moves straight into the complaint, so nothing is typed twice.
+- **The chat** (`app/chat.py`) keeps its place per phone number in SQLite and reuses the app's engine: extraction,
+  corrections, missing details, SMS matching and the complaint pack.
+- **For production**, `/api/chat/inbound` takes `From` and `Body` like a WhatsApp Business API provider's webhook and returns
+  the replies. The `/chat` page shows the same flow on a phone screen for the demo.
+
+**Hands-free and voice everywhere**
+
+- Every choice can be said: "pehla wala", "doosra", "haan", "nahi pata", "SMS nahi hai". Hindi voice typing in Devanagari works too.
+- Before the pack is made, the numbers are read back once: "15,000 rupaye, 9:00 pm, UTR ke aakhri 4 ank 7 6 0 1. Sahi hai?"
+- Tap 🎙 once for hands-free: replies are read out and the next answer is heard, with no typing or tapping.
+- **1930 co-pilot:** say "call shuru" during the call; the chat reads the script one line at a time ("agla", "dobara", "ruko")
+  and saves the acknowledgement number the person says at the end. The app's call helper takes the same spoken commands.
+
+**Never stuck**
+
+- A rant, "paise kat gaye bas" or a story with no details goes straight to one question at a time.
+- Two misses on a question skip it; another Indian language gets a kind "Hindi ya English mein boliye" and keeps its place.
+- No internet: the app and chat still show a basic 1930 script and a call button. If copying is blocked, the text downloads.
+- Every key reply carries the safety line: we never ask for money, an OTP or a PIN, and "recovery" fees are a second fraud.
+
+**Every report helps the next person, without blacklisting anyone** (`app/number_reports.py`)
+
+- After a scam check with a number in it, the chat prepares a **Chakshu** report (Sanchar Saathi) for the person to file in
+  their own name: medium, closest category, number, time and a short description, with the link. Nothing is filed for them.
+- A number gets a warning only after **3 different people over at least 2 days** report it with proof (a forwarded message or a
+  finished complaint). Typed-only reports never count; one person counts once; at most 3 new numbers per person a day;
+  a burst from brand-new reporters within an hour is held.
+- 1930, emergency, toll-free and short numbers are never tagged. Messaging from the reported number itself pauses its warning.
+- The warning always says it is not verified and that numbers can be spoofed. Numbers and reporters are stored only as salted
+  hashes, deleted after 90 days, and there is no public lookup list. Demo data: `9812345670` has two older reports
+  (switch off with `DEMO_SEED=0`).
+
+**Bank fraud lines** (`app/bank_directory.py`): the fraud helpline and, where published, the email for 9 banks, each copied
+from the bank's own website with the source link. Unknown banks get "the number on the back of your debit card".
+
+The app also shows a **golden-hour clock** (how long since the money left) and a **"ready for 1930" meter**
+(amount, time, bank, fraudster, UTR), so the person knows what is still missing before they call.
+
+## WhatsApp on a real phone (Meta Cloud API)
+
+The same chat runs on real WhatsApp through Meta's Cloud API (`app/whatsapp_meta.py`). Meta's free test number reaches up
+to 5 phone numbers you verify in the dashboard, with normal replies and reply buttons.
+
+1. **Public address.** Deploy on Render, or run locally and open a tunnel: `cloudflared tunnel --url http://127.0.0.1:8010`.
+2. **Meta app.** developers.facebook.com > Create app (Business) > add WhatsApp > API Setup. Add your phones as recipients.
+3. **Settings.** Copy `.env.example` to `.env` and fill `META_TOKEN`, `META_PHONE_ID`, `META_VERIFY_TOKEN` (a word you pick),
+   `META_APP_SECRET`, and `SARVAM_API_KEY` for voice notes. Restart the backend.
+4. **Webhook.** In WhatsApp > Configuration, callback URL `https://<address>/api/whatsapp/meta`, verify token = your word,
+   then subscribe to the `messages` field.
+5. **Check.** Open `https://<address>/api/whatsapp/status`, then send "hi" from a verified phone.
+
+What it does: text and voice notes in (voice notes are transcribed and echoed back as "Humne suna"), every reply out, the chat's
+choices as WhatsApp reply buttons, forwarded messages marked as proof for number reports, signature check when the app secret
+is set, and each message handled once even when Meta resends it. The temporary token lasts 24 hours; a System User token
+does not expire.
+
+### Live WhatsApp screen (`/live`)
+
+For showing the real chat on a big screen without switching to the phone: open `http://localhost:5180/live` (or the
+backend's own address) on the computer running Thagi Report, then chat from the phone. Each message in, each reply out
+and the complaint as it fills in (amount, time, bank, UTR, fraudster details, then the pack) appear within a second,
+pushed by server-sent events (`/api/whatsapp/live/stream`, with `/api/whatsapp/live?since=N` polling as a fallback).
+Replies WhatsApp refused (for example an expired token) are marked "Not delivered". Kept in memory only, the sender
+shown as the last 4 digits, OTPs and PINs removed. These endpoints refuse requests that come through the Cloudflare
+tunnel, so the public link never shows anyone's chat (`LIVE_VIEW_PUBLIC=1` lifts this, for a hosted demo).
+"Clear screen" empties it before a fresh demo.
 
 ## Finding the right bank SMS (nobody reads out a 12-digit number)
 
@@ -213,19 +310,28 @@ backend/
   app/outputs.py     1930 script, portal draft, bank email, checklist
   app/portal.py      portal form steps and structured complaint data (thagi.intake/v1)
   app/channels.py    where a complaint can be sent: manual, partner bank email, partner API
+  app/scam_check.py  'Kya yeh thagi hai?': scam patterns, verdict, reason and what to do
+  app/chat.py        the chat number: menu, scam check, full complaint by chat, read-back, 1930 co-pilot
+  app/number_reports.py  reports on a fraudster's number, with guards against fake reports
+  app/bank_directory.py  bank fraud helplines and emails, each with its official source
+  app/whatsapp_meta.py   WhatsApp Cloud API: webhook, voice notes, reply buttons, sending
+  app/live.py            Live WhatsApp screen: messages and complaint state, kept in memory for /live
+  app/stt.py         voice-note transcription (Sarvam AI, or the Wispr Flow API with ffmpeg)
   app/safety.py      blocks and scrubs OTP / PIN / card numbers
   app/validators.py  UPI, phone, UTR checks
   app/stt_wispr.py   optional Wispr Flow API call ("key not set" without a key)
   app/llm.py         optional LLM label helper
   app/db.py          SQLite list of prepared complaints
   tests/             pytest for the whole flow
+  eval/              stress test: 60 off-script stories (stories.py), runner (stress.py), report.md
 frontend/src/
   App.jsx            the four-step flow
   PhoneDemo.jsx      keypad phone demo (/phone): missed call, keypad, forwarding SMS, reply SMS
+  ChatDemo.jsx       chat number demo (/chat): scam check and full complaint by chat on a phone screen
   flowStore.js       resumes a complaint after sharing an SMS from the Messages app
   components/        WisprInput (voice box), MatchCards (SMS found), SummarySlip, ComplaintPack,
-                     CallHelper, PortalSteps, SendDirect, History
-  voice/             recorder (16 kHz WAV for the Wispr Flow API), text-to-speech
+                     CallHelper, PortalSteps, SendDirect, GoldenHour (clock + meter), History
+  voice/             recorder (16 kHz WAV for the Wispr Flow API), text-to-speech, hands-free listening
   offlineQueue.js    saves the story while offline
 ```
 
@@ -255,6 +361,16 @@ frontend/src/
 | GET | `/api/channels` | Where a complaint can be sent, and which are switched on |
 | POST | `/api/complaints/{id}/send` | Send to a channel (`{"channel": "partner_api", "consent": true}`) |
 | GET | `/api/complaints/{id}/deliveries` | Audit log of sends |
+| POST | `/api/scam-check` | "Kya yeh thagi hai?": level, reasons, what to do, and whether money already went |
+| POST | `/api/chat` | One chat message (`{"chat_id", "text", "forwarded"}`); returns the replies and where the chat stands |
+| POST | `/api/chat/reset` | Start a chat over |
+| POST | `/api/chat/inbound` | Webhook shape for a WhatsApp Business API provider (`From`, `Body`) |
+| GET | `/api/whatsapp/meta` | Meta's webhook verification (`hub.challenge`) |
+| POST | `/api/whatsapp/meta` | Meta Cloud API webhook: text, voice notes, button taps |
+| GET | `/api/whatsapp/status` | Setup check: which settings are present, recent events (no message text) |
+| GET | `/api/whatsapp/live?since=N` | Live screen: WhatsApp messages in and out, and the complaint state, after item N (this computer only) |
+| GET | `/api/whatsapp/live/stream` | The same as server-sent events, pushed as they happen |
+| POST | `/api/whatsapp/live/clear` | Empty the live screen |
 
 Interactive docs: http://localhost:3000/docs
 

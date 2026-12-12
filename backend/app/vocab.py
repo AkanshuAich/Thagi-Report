@@ -107,6 +107,9 @@ UNITS = {
     "gyarah": 11, "barah": 12, "baarah": 12, "pandrah": 15, "bees": 20, "twenty": 20,
     "pachees": 25, "pachchis": 25, "tees": 30, "thirty": 30, "chalis": 40, "chaalis": 40, "forty": 40,
     "pachas": 50, "pachaas": 50, "fifty": 50, "saath": 60, "sattar": 70, "assi": 80, "nabbe": 90,
+    "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+    "eighteen": 18, "nineteen": 19, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+    "terah": 13, "chaudah": 14, "solah": 16, "satrah": 17, "atharah": 18, "unnis": 19, "pachpan": 55, "pachattar": 75,
     "dedh": 1.5, "dhai": 2.5, "aadha": 0.5, "sawa": 1.25,
 }
 MULTIPLIERS = {

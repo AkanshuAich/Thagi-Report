@@ -4,6 +4,7 @@ import ComplaintPack from "./components/ComplaintPack.jsx";
 import History from "./components/History.jsx";
 import MatchCards from "./components/MatchCards.jsx";
 import SummarySlip from "./components/SummarySlip.jsx";
+import { GoldenHour, ReadyMeter } from "./components/GoldenHour.jsx";
 import WisprInput from "./components/WisprInput.jsx";
 import { DEMO_INBOX, DEMO_STORIES, UI } from "./content.js";
 import { clearFlow, loadFlow, saveFlow, takeSharedText } from "./flowStore.js";
@@ -363,7 +364,7 @@ export default function App() {
   return (
     <div className="app">
       <aside className="urgent" role="note">
-        <p><strong>{ui.urgentTitle}</strong> {ui.urgentBody}</p>
+        <p><strong>{ui.urgentTitle}</strong> <GoldenHour kase={kase} lang={kase?.language || lang} fallback={ui.urgentBody} /></p>
         <a className="btn btn--alert" href="tel:1930">{ui.call1930}</a>
       </aside>
 
@@ -412,6 +413,13 @@ export default function App() {
             <li ref={logEnd} aria-hidden="true" />
           </ol>
           {status && <p className="status" role="status">{status}</p>}
+          {status === ui.offline && (
+            <div className="offline-call">
+              <p><b>{ui.offlineCall}</b></p>
+              <p className="offline-call__script">{ui.offlineScript}</p>
+              <a className="btn btn--ink" href="tel:1930">📞 1930</a>
+            </div>
+          )}
 
           {step !== STEP.READY ? (
             <WisprInput
@@ -455,6 +463,7 @@ export default function App() {
           {step === STEP.CHECK && kase && (
             <div className="panel-card">
               <h2>{ui.checkTitle}</h2>
+              <ReadyMeter kase={kase} ui={ui} />
               <SummarySlip kase={kase} ui={ui} />
               <div className="row">
                 <button type="button" className="btn btn--ok" onClick={confirm} disabled={busy}>{ui.yes}</button>
@@ -520,6 +529,7 @@ export default function App() {
               <button type="button" className="btn btn--quiet" onClick={skipQuestion} disabled={busy}>
                 {question.input === "sms" ? ui.noSms : ui.skip}
               </button>
+              <ReadyMeter kase={kase} ui={ui} />
               <SummarySlip kase={kase} ui={ui} highlight={question.field} />
             </div>
           )}

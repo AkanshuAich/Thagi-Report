@@ -1,0 +1,1304 @@
+{
+ "held_out": {
+  "rows": [
+   {
+    "id": "h_kyc_pan",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": false
+    },
+    "got": {
+     "amounts": [
+      24000
+     ],
+     "time": "13:20",
+     "bank": "ICICI Bank",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_bijli_meter",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      9999
+     ],
+     "time": "20:15",
+     "bank": "SBI",
+     "type": "electricity_bill"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_two_lakh_words",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      200000
+     ],
+     "time": null,
+     "bank": "HDFC Bank",
+     "type": "digital_arrest"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_hotel_rating",
+    "kind": "complaint",
+    "fields": {
+     "amounts": false,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [],
+     "time": null,
+     "bank": "Kotak Mahindra Bank",
+     "type": "job_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_en_crypto",
+    "kind": "complaint",
+    "fields": {
+     "amounts": false,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [],
+     "time": null,
+     "bank": "SBI",
+     "type": "investment_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Now do this:\n1. Call 1930 now and read the script. Write down the acknowledgement number.\n"
+    }
+   },
+   {
+    "id": "h_en_refund_qr",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      30000
+     ],
+     "time": "16:10",
+     "bank": "Axis Bank",
+     "type": "upi_refund_or_qr"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Now do this:\n1. Call 1930 now and read the script. Write down the acknowledgement number.\n"
+    }
+   },
+   {
+    "id": "h_gyarah_hazaar",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      11000
+     ],
+     "time": "10:00",
+     "bank": "Bank of Baroda",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_upi_phone",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "fraudster": true
+    },
+    "got": {
+     "amounts": [
+      4500
+     ],
+     "time": null,
+     "bank": "Union Bank of India",
+     "type": "upi_refund_or_qr"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_mother_pension",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      15000
+     ],
+     "time": "17:00",
+     "bank": "India Post Payments Bank",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_sextortion_en",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      25000
+     ],
+     "time": null,
+     "bank": null,
+     "type": "sextortion"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Now do this:\n1. Call 1930 now and read the script. Write down the acknowledgement number.\n"
+    }
+   },
+   {
+    "id": "h_card_otp",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      47500
+     ],
+     "time": null,
+     "bank": "SBI",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_short_en",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      2000
+     ],
+     "time": null,
+     "bank": null,
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_no_numbers",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [],
+     "time": null,
+     "bank": null,
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_devanagari_job",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      5000
+     ],
+     "time": null,
+     "bank": null,
+     "type": "job_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 8,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "h_check_digital",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Paise chale gaye hain? '2' ya 'complaint' boliye, hum abhi complaint bana denge. Kuch aur "
+    }
+   },
+   {
+    "id": "h_check_anydesk",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Paise chale gaye hain? '2' ya 'complaint' boliye, hum abhi complaint bana denge. Kuch aur "
+    }
+   },
+   {
+    "id": "h_check_job",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Paise chale gaye hain? '2' ya 'complaint' boliye, hum abhi complaint bana denge. Kuch aur "
+    }
+   },
+   {
+    "id": "h_check_en_kyc",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Has money already gone? Say '2' or 'complaint' and we will make it now. To check something"
+    }
+   },
+   {
+    "id": "h_bengali",
+    "kind": "other_language",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "new",
+     "last": "Abhi Hindi ya English mein boliye, jaldi aur bhashayein aa rahi hain."
+    }
+   },
+   {
+    "id": "h_greeting",
+    "kind": "empty",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "menu",
+     "last": "Namaste 🙏 Main Thagi Report hoon. Boliye ya likhiye:\n1️⃣ Abhi koi call ya message aaya hai"
+    }
+   }
+  ],
+  "finished": 20,
+  "complaints": 14,
+  "comp_ok": 14,
+  "avg_turns": 5.785714285714286,
+  "acc": {
+   "amounts": [
+    12,
+    14,
+    86
+   ],
+   "time": [
+    14,
+    14,
+    100
+   ],
+   "bank": [
+    14,
+    14,
+    100
+   ],
+   "type": [
+    6,
+    7,
+    86
+   ],
+   "fraudster": [
+    1,
+    1,
+    100
+   ]
+  }
+ },
+ "development": {
+  "rows": [
+   {
+    "id": "kyc_link",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      15000
+     ],
+     "time": "21:00",
+     "bank": "SBI",
+     "type": "fake_kyc"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "electricity_two_payments",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      5000,
+      20000
+     ],
+     "time": "12:40",
+     "bank": "HDFC Bank",
+     "type": "electricity_bill"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "job_telegram",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      45000
+     ],
+     "time": null,
+     "bank": "Axis Bank",
+     "type": "job_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "dedh_lakh_trading",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      150000
+     ],
+     "time": null,
+     "bank": "Kotak Mahindra Bank",
+     "type": "investment_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "olx_qr",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      8000
+     ],
+     "time": null,
+     "bank": "Punjab National Bank",
+     "type": "upi_refund_or_qr"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 5,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "fifteen_k_short",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      15000
+     ],
+     "time": null,
+     "bank": "Canara Bank",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "bare_minimum",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [],
+     "time": null,
+     "bank": null,
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 5,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "sextortion_video",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      10000
+     ],
+     "time": "19:00",
+     "bank": null,
+     "type": "sextortion"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 5,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "anydesk_customer_care",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      49999
+     ],
+     "time": "11:00",
+     "bank": "Bank of Baroda",
+     "type": "customer_care"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "three_payments",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      5000,
+      2000,
+      3000
+     ],
+     "time": "14:00",
+     "bank": "Yes Bank",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 5,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "pandrah_hazaar_refund",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      15000
+     ],
+     "time": "22:00",
+     "bank": "IDFC First Bank",
+     "type": "upi_refund_or_qr"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "father_digital_arrest",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      150000
+     ],
+     "time": null,
+     "bank": "SBI",
+     "type": "digital_arrest"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "upi_id_given",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "fraudster": true
+    },
+    "got": {
+     "amounts": [
+      7500
+     ],
+     "time": null,
+     "bank": "Indian Bank",
+     "type": "upi_refund_or_qr"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "phone_given",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true,
+     "fraudster": true
+    },
+    "got": {
+     "amounts": [
+      1200
+     ],
+     "time": null,
+     "bank": null,
+     "type": "electricity_bill"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 5,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "credit_card_night",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      35000
+     ],
+     "time": "02:00",
+     "bank": "HDFC Bank",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "instagram_iphone",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      6000
+     ],
+     "time": null,
+     "bank": null,
+     "type": "marketplace_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 8,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "share_market_rtgs",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      250000
+     ],
+     "time": "09:30",
+     "bank": "ICICI Bank",
+     "type": "investment_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "fake_son_accident",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      20000
+     ],
+     "time": null,
+     "bank": "SBI",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 5,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "job_two_days",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      3000,
+      4000
+     ],
+     "time": "16:00",
+     "bank": null,
+     "type": "job_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "courier_five_rupees",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      5,
+      40000
+     ],
+     "time": null,
+     "bank": "Canara Bank",
+     "type": "digital_arrest"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 5,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "long_ramble",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      18500
+     ],
+     "time": "17:45",
+     "bank": "Kotak Mahindra Bank",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "typos",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      9000
+     ],
+     "time": "20:00",
+     "bank": "SBI",
+     "type": "fake_kyc"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "do_hazaar_paanch_sau",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      2500
+     ],
+     "time": null,
+     "bank": null,
+     "type": "upi_refund_or_qr"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 8,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "screen_share_boi",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      22000
+     ],
+     "time": null,
+     "bank": "Bank of India",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "airtel_job_phone",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true,
+     "fraudster": true
+    },
+    "got": {
+     "amounts": [
+      10000
+     ],
+     "time": null,
+     "bank": "Airtel Payments Bank",
+     "type": "job_scam"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "en_cbi_parcel",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      200000
+     ],
+     "time": "15:30",
+     "bank": "ICICI Bank",
+     "type": "digital_arrest"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Now do this:\n1. Call 1930 now and read the script. Write down the acknowledgement number.\n"
+    }
+   },
+   {
+    "id": "en_electricity",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      3200
+     ],
+     "time": "20:00",
+     "bank": "Union Bank of India",
+     "type": "electricity_bill"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Now do this:\n1. Call 1930 now and read the script. Write down the acknowledgement number.\n"
+    }
+   },
+   {
+    "id": "en_hacked",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      60000
+     ],
+     "time": "11:15",
+     "bank": "Axis Bank",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Now do this:\n1. Call 1930 now and read the script. Write down the acknowledgement number.\n"
+    }
+   },
+   {
+    "id": "en_number_words",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      15000
+     ],
+     "time": "18:00",
+     "bank": "Punjab National Bank",
+     "type": "upi_refund_or_qr"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 6,
+     "stage": "done",
+     "last": "Now do this:\n1. Call 1930 now and read the script. Write down the acknowledgement number.\n"
+    }
+   },
+   {
+    "id": "en_sms_style",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [
+      5000
+     ],
+     "time": null,
+     "bank": "SBI",
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 5,
+     "stage": "done",
+     "last": "Now do this:\n1. Call 1930 now and read the script. Write down the acknowledgement number.\n"
+    }
+   },
+   {
+    "id": "devanagari_kyc",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true,
+     "type": true
+    },
+    "got": {
+     "amounts": [
+      12000
+     ],
+     "time": "18:00",
+     "bank": "SBI",
+     "type": "fake_kyc"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 4,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "rant_no_details",
+    "kind": "complaint",
+    "fields": {
+     "amounts": true,
+     "time": true,
+     "bank": true
+    },
+    "got": {
+     "amounts": [],
+     "time": null,
+     "bank": null,
+     "type": "other"
+    },
+    "chat": {
+     "ok": true,
+     "turns": 7,
+     "stage": "done",
+     "last": "Ab yeh kijiye:\n1. Abhi 1930 par call kijiye aur upar wala script padhiye. Acknowledgement "
+    }
+   },
+   {
+    "id": "check_otp_call",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Paise chale gaye hain? '2' ya 'complaint' boliye, hum abhi complaint bana denge. Kuch aur "
+    }
+   },
+   {
+    "id": "check_lottery",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Paise chale gaye hain? '2' ya 'complaint' boliye, hum abhi complaint bana denge. Kuch aur "
+    }
+   },
+   {
+    "id": "check_loan_app_threat",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Paise chale gaye hain? '2' ya 'complaint' boliye, hum abhi complaint bana denge. Kuch aur "
+    }
+   },
+   {
+    "id": "check_electricity_sms",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Paise chale gaye hain? '2' ya 'complaint' boliye, hum abhi complaint bana denge. Kuch aur "
+    }
+   },
+   {
+    "id": "check_en_iphone",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "scam",
+     "last": "Has money already gone? Say '2' or 'complaint' and we will make it now. To check something"
+    }
+   },
+   {
+    "id": "check_friend_money",
+    "kind": "check",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "after_check",
+     "level": "suspicious",
+     "last": "Paise chale gaye hain? '2' ya 'complaint' boliye, hum abhi complaint bana denge. Kuch aur "
+    }
+   },
+   {
+    "id": "tamil",
+    "kind": "other_language",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "new",
+     "last": "Abhi Hindi ya English mein boliye, jaldi aur bhashayein aa rahi hain."
+    }
+   },
+   {
+    "id": "empty",
+    "kind": "empty",
+    "chat": {
+     "ok": true,
+     "turns": 1,
+     "stage": "menu",
+     "last": "Namaste 🙏 Main Thagi Report hoon. Boliye ya likhiye:\n1️⃣ Abhi koi call ya message aaya hai"
+    }
+   }
+  ],
+  "finished": 40,
+  "complaints": 32,
+  "comp_ok": 32,
+  "avg_turns": 5.65625,
+  "acc": {
+   "amounts": [
+    32,
+    32,
+    100
+   ],
+   "time": [
+    32,
+    32,
+    100
+   ],
+   "bank": [
+    32,
+    32,
+    100
+   ],
+   "type": [
+    18,
+    18,
+    100
+   ],
+   "fraudster": [
+    3,
+    3,
+    100
+   ]
+  }
+ }
+}

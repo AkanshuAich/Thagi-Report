@@ -30,6 +30,10 @@ def _conn() -> sqlite3.Connection:
             id INTEGER PRIMARY KEY AUTOINCREMENT, complaint_id TEXT, channel TEXT, status TEXT,
             detail TEXT, consent_at TEXT, at TEXT)"""
     )
+    con.execute(
+        """CREATE TABLE IF NOT EXISTS chats (
+            chat_id TEXT PRIMARY KEY, state_json TEXT, updated_at TEXT)"""
+    )
     return con
 
 
@@ -106,3 +110,24 @@ def deliveries(complaint_id: str) -> list[dict]:
             (complaint_id,),
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def load_chat(chat_id: str) -> dict | None:
+    """Where a chat conversation stands (the WhatsApp number keeps one per phone number)."""
+    with _conn() as con:
+        row = con.execute("SELECT state_json FROM chats WHERE chat_id = ?", (chat_id,)).fetchone()
+    return json.loads(row["state_json"]) if row else None
+
+
+def save_chat(chat_id: str, state: dict) -> None:
+    with _conn() as con:
+        con.execute(
+            "INSERT INTO chats (chat_id, state_json, updated_at) VALUES (?,?,?) "
+            "ON CONFLICT(chat_id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at",
+            (chat_id, json.dumps(state), datetime.now().isoformat(timespec="seconds")),
+        )
+
+
+def delete_chat(chat_id: str) -> None:
+    with _conn() as con:
+        con.execute("DELETE FROM chats WHERE chat_id = ?", (chat_id,))

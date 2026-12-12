@@ -25,8 +25,14 @@ export function speak(text, lang = "hi") {
     if (voice) u.voice = voice;
     u.lang = voice?.lang || (lang === "en" ? "en-IN" : "hi-IN");
     u.rate = 0.95;
-    u.onend = resolve;
-    u.onerror = resolve;
+    // some browsers never fire onend: give up after a generous estimate of the speaking time
+    const guard = setTimeout(resolve, 2500 + text.length * 90);
+    const done = () => {
+      clearTimeout(guard);
+      resolve();
+    };
+    u.onend = done;
+    u.onerror = done;
     window.speechSynthesis.speak(u);
   });
 }

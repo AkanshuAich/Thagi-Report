@@ -10,3 +10,14 @@ services:
     envVars:
       - key: PORT
         value: "3000"
+      # WhatsApp on a real phone (Meta Cloud API) and voice-note transcription: fill these in the Render dashboard
+      - key: META_TOKEN
+        sync: false
+      - key: META_PHONE_ID
+        sync: false
+      - key: META_VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false

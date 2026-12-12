@@ -4,6 +4,8 @@ export const UI = {
     urgentTitle: "Paise abhi gaye?",
     urgentBody: "Pehle 1930 par call karein. Hum saath mein complaint taiyaar karte hain.",
     call1930: "1930 call karein",
+    meter: { title: "1930 ke liye taiyaari", amount: "Rakam", time: "Samay", bank: "Bank", fraudster: "Fraudster ka number / UPI",
+      utr: "UTR (bank SMS se)", have: "mil gaya", missing: "baaki hai", unknown: "pata nahi, chalega" },
     tagline: "Bol kar cyber fraud ki complaint",
     steps: ["Bataiye", "Jaanchiye", "Poora kijiye", "Complaint"],
     welcome: "Ghabraiye mat. Jo hua, apne shabdon mein bol kar bataiye. Hum complaint taiyaar karenge.",
@@ -26,6 +28,7 @@ export const UI = {
     stopApi: "Bas, ho gaya",
     demo: "Demo kahani chalaaiye",
     keypadLink: "Smartphone nahi hai? Keypad phone se",
+    chatLink: "Call abhi chal raha hai? Pehle check kijiye",
     // right-hand panel
     emptyTitle: "Aapki complaint yahan bharti jayegi",
     pipeline: [
@@ -80,6 +83,9 @@ export const UI = {
     callHelperHint: "Phone speaker par rakhiye. 1930 wale jo poochhein, us line ko 'Sunaiye' dabakar bolwaiye ya khud padhiye.",
     lineOf: (n, total) => `Line ${n} / ${total}`,
     sayLine: "Sunaiye",
+    handsStart: "🎙 Bolkar chalaiye: 'agla', 'dobara', 'peeche', 'ruko'",
+    handsOn: "🎙 Haath-free chalu hai",
+    handsListening: "🎙 Sun raha hoon… 'agla' boliye",
     next: "Agla",
     back: "Pichhla",
     close: "Band kijiye",
@@ -100,6 +106,10 @@ export const UI = {
     history: "Pichhli complaints",
     noHistory: "Abhi koi complaint nahi hai.",
     offline: "Internet nahi hai. Aapki baat phone par save hai, internet aate hi bhej denge.",
+    bankDesk: "Bank ki fraud helpline:",
+    safety: "🔒 Thagi Report kabhi paise, OTP ya PIN nahi maangta. Jo 'paise wapas dilane' ke liye fees maange, woh bhi thag hai.",
+    offlineCall: "Internet ka intezaar mat kijiye. Abhi 1930 par call kijiye aur yeh boliye:",
+    offlineScript: "Namaste. Mujhe financial cyber fraud report karna hai. Mere bank account se online thagi mein paise gaye hain. Main rakam, samay aur bank ka naam bata raha hoon. Kripya paise turant freeze karwaiye aur mera acknowledgement number bataiye.",
     backOnline: "Internet aa gaya. Save ki hui baat bhej rahe hain…",
     waiting: "Kuch sunai nahi diya. Phone munh ke paas rakhkar phir se boliye.",
     unclearAgain: "Abhi bhi saaf nahi aaya. Phone munh ke paas rakhiye, ya box mein likh dijiye.",
@@ -114,6 +124,8 @@ export const UI = {
     urgentTitle: "Money just gone?",
     urgentBody: "Call 1930 first. We will prepare the complaint with you.",
     call1930: "Call 1930",
+    meter: { title: "Ready for 1930", amount: "Amount", time: "Time", bank: "Bank", fraudster: "Fraudster's number / UPI",
+      utr: "UTR (from bank SMS)", have: "done", missing: "still needed", unknown: "not known, that's okay" },
     tagline: "Report cyber fraud by speaking",
     steps: ["Tell", "Check", "Fill gaps", "Complaint"],
     welcome: "Don't panic. Just tell us what happened in your own words. We will prepare the complaint.",
@@ -136,6 +148,7 @@ export const UI = {
     stopApi: "Done",
     demo: "Play a demo story",
     keypadLink: "No smartphone? Use a keypad phone",
+    chatLink: "Still on a suspicious call? Check it first",
     emptyTitle: "Your complaint fills in here",
     pipeline: [
       ["You speak", "In panic, mixing Hindi and English, any way you like."],
@@ -189,6 +202,9 @@ export const UI = {
     callHelperHint: "Put your phone on speaker. When 1930 asks something, press Say to play that line, or read it yourself.",
     lineOf: (n, total) => `Line ${n} of ${total}`,
     sayLine: "Say",
+    handsStart: "🎙 Control by voice: 'next', 'again', 'back', 'stop'",
+    handsOn: "🎙 Hands-free is on",
+    handsListening: "🎙 Listening… say 'next'",
     next: "Next",
     back: "Back",
     close: "Close",
@@ -209,6 +225,10 @@ export const UI = {
     history: "Past complaints",
     noHistory: "No complaints yet.",
     offline: "No internet. Your story is saved on this phone and will be sent when the internet is back.",
+    bankDesk: "Bank fraud helpline:",
+    safety: "🔒 Thagi Report never asks for money, an OTP or a PIN. Anyone who charges a fee to 'recover' your money is also a fraudster.",
+    offlineCall: "Don't wait for the internet. Call 1930 now and say this:",
+    offlineScript: "Hello. I want to report a financial cyber fraud. Money has gone from my bank account in an online fraud. I will tell you the amount, the time and the bank name. Please freeze the money now and give me my acknowledgement number.",
     backOnline: "Internet is back. Sending your saved story…",
     waiting: "We did not hear anything. Hold the phone close and speak again.",
     unclearAgain: "Still not clear. Hold the phone close to your mouth, or type in the box.",
@@ -240,35 +260,45 @@ export function time12(hhmm) {
   return `${h % 12 || 12}:${hhmm.slice(3)} ${h < 12 ? "am" : "pm"}`;
 }
 
+
+// Demo SMS carry real-looking dates: today (the fraud), yesterday and the day before.
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return d; };
+const dmy = (d) => `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getFullYear()).slice(2)}`;
+const T0 = dmy(day(0));
+const T1 = dmy(day(1));
+const T2 = dmy(day(2));
+const T0M = `${String(day(0).getDate()).padStart(2, "0")}${MON[day(0).getMonth()]}${String(day(0).getFullYear()).slice(2)}`;
+
 export const DEMO_STORIES = [
   {
     lang: "hi",
     text: "Mujhe call aaya, bola SBI se hoon, KYC update karna hai warna account band ho jayega. Usne WhatsApp pe link bheja. Link kholte hi 12:40 pe 49,999 kat gaye, phir 1:05 pe 20,000 aur.",
-    sms: "Dear Customer, Rs.49,999.00 debited from A/c XX4521 on 28-11-26 12:40:11 to VPA kyc.help@ybl. UPI Ref No 433512887601. If not you, call 1800111109 -SBI",
-    sms2: "Dear Customer, Rs.20,000.00 debited from A/c XX4521 on 28-11-26 13:05:42 to VPA kyc.help@ybl. UPI Ref No 433513009128. If not you, call 1800111109 -SBI",
+    sms: `Dear Customer, Rs.49,999.00 debited from A/c XX4521 on ${T0} 12:40:11 to VPA kyc.help@ybl. UPI Ref No 433512887601. If not you, call 1800111109 -SBI`,
+    sms2: `Dear Customer, Rs.20,000.00 debited from A/c XX4521 on ${T0} 13:05:42 to VPA kyc.help@ybl. UPI Ref No 433513009128. If not you, call 1800111109 -SBI`,
     fraudster: "Uska number 98765 43210 tha",
   },
   {
     lang: "en",
     text: "I got an SMS saying my electricity will be cut tonight because the bill is pending. I called the number and the man asked me to pay. I paid 4,500 rupees at 9:30 pm from my HDFC account using PhonePe to bescom.update@ybl.",
-    sms: "INR 4,500.00 debited from HDFC Bank A/c **7719 on 27-11-26 to VPA bescom.update@ybl. UPI Ref No 512398700412. Not you? Call 18002586161",
+    sms: `INR 4,500.00 debited from HDFC Bank A/c **7719 on ${T1} to VPA bescom.update@ybl. UPI Ref No 512398700412. Not you? Call 18002586161`,
     fraudster: "",
   },
 ];
 
 // A realistic inbox: two fraud debits, an OTP, a salary credit, an ad, another bank, and a fake "bank" SMS.
 const INBOX_SBI = [
-  "Dear UPI user A/C X4521 debited by 49999.00 on date 28Nov26 trf to KYC HELP Refno 433512887601. If not u? call 1800111109 -SBI",
+  `Dear UPI user A/C X4521 debited by 49999.00 on date ${T0M} trf to KYC HELP Refno 433512887601. If not u? call 1800111109 -SBI`,
   "OTP for transaction of Rs 20,000 is 482913. Do not share it with anyone -SBI",
-  "Rs.20,000.00 debited from A/c XX4521 on 28-11-26 13:05 to VPA kyc.help@ybl. UPI Ref No 433513009128 -SBI",
-  "Dear Customer, your salary of Rs 42,000.00 reached A/c XX4521 on 27-11-26 by NEFT. UTR SBIN226110042. -SBI",
+  `Rs.20,000.00 debited from A/c XX4521 on ${T0} 13:05 to VPA kyc.help@ybl. UPI Ref No 433513009128 -SBI`,
+  `Dear Customer, your salary of Rs 42,000.00 reached A/c XX4521 on ${T1} by NEFT. UTR SBIN226110042. -SBI`,
   "Big sale! Flat Rs 500 off on orders above Rs 2,999. Shop now.",
-  "Rs 500.00 debited from HDFC Bank A/c **7719 on 28-11-26 to VPA chai@ybl. UPI Ref No 512398700412.",
+  `Rs 500.00 debited from HDFC Bank A/c **7719 on ${T0} to VPA chai@ybl. UPI Ref No 512398700412.`,
 ];
 const INBOX_HDFC = [
-  "INR 4,500.00 debited from HDFC Bank A/c **7719 on 27-11-26 21:30 to VPA bescom.update@ybl. UPI Ref No 512398700412. Not you? Call 18002586161",
+  `INR 4,500.00 debited from HDFC Bank A/c **7719 on ${T1} 21:30 to VPA bescom.update@ybl. UPI Ref No 512398700412. Not you? Call 18002586161`,
   "Your OTP for login is 551203. Valid for 5 minutes. -HDFC Bank",
-  "Rs 15,000.00 credited to HDFC Bank A/c **7719 on 26-11-26 by IMPS. Ref 611208800123.",
+  `Rs 15,000.00 credited to HDFC Bank A/c **7719 on ${T2} by IMPS. Ref 611208800123.`,
   "Recharge now and get 2GB extra data free!",
 ];
 export const DEMO_INBOX = { hi: INBOX_SBI.join("\n\n"), en: INBOX_HDFC.join("\n\n") };

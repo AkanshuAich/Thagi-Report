@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .bank_directory import lookup
 from .dialogue import fmt_time, rupees
 from .models import Case
 from .vocab import FRAUD_LABELS, NCRP_SUBCATEGORY
@@ -122,13 +123,26 @@ def bank_email(case: Case) -> dict:
         "protection in unauthorised electronic transactions, I am reporting this without delay.\n\n"
         "Account holder name: ____\nAccount number (last 4 digits): ____\nRegistered mobile: ____\n\nThank you."
     )
-    return {"subject": f"URGENT: Unauthorised transactions - please block and freeze - {bank}", "body": body}
+    desk = lookup(case.victim_bank) or {}
+    return {"subject": f"URGENT: Unauthorised transactions - please block and freeze - {bank}", "body": body,
+            "to": desk.get("email") or "", "phone": desk.get("phone") or "", "source": desk.get("source") or ""}
+
+
+def _bank_call_line(case: Case, lang: str = "en") -> str:
+    desk = lookup(case.victim_bank)
+    if lang == "hi":
+        if desk:
+            return f"{case.victim_bank} ki fraud helpline {desk['phone']} par call karke debit card, UPI aur net banking band karwaiye."
+        return "Debit card ke peeche likhe bank ke number par call karke debit card, UPI aur net banking band karwaiye."
+    if desk:
+        return f"Call {case.victim_bank}'s fraud line {desk['phone']} and block your debit card, UPI and net banking."
+    return "Call the bank number on the back of your debit card and block your debit card, UPI and net banking."
 
 
 def checklist(case: Case) -> list[str]:
     items = [
         "Call 1930 now and read the script. Write down the acknowledgement number.",
-        "Call your bank's customer care and block your debit card, UPI and net banking.",
+        _bank_call_line(case),
         "Change your UPI PIN and net banking password from a safe phone.",
         "Take screenshots of the SMS, call log, chat and payment screens. Do not delete anything.",
         "File the complaint on cybercrime.gov.in within 24 hours using the draft below.",

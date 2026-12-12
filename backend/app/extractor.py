@@ -17,10 +17,10 @@ from .validators import clean_phone, is_valid_amount, is_valid_phone, is_valid_u
 from .vocab import CHANNELS, FRAUD_TYPES
 
 MONEY_WORDS = r"(?:rs\.?|inr|rupaye|rupees?|rupay|rupiya|rupye|rupee)"
-DEBIT_WORDS = r"(?:kat|kate|kategaye|gaye|gaya|nikal|chale|debit|debited|deducted|bheje|bheja|transfer|paid|pay\s?kiya|bhej|gone|lost|cut)"
+DEBIT_WORDS = r"(?:kat|kate|kategaye|gaye|gaya|gye|nikal|chale|debit|debited|deducted|bheje|bheja|transfer|paid|pay\s?kiya|bhej|gone|lost|cut|le liye|liye|dalwa|dalwaye|karwaye|karwa liye|shopping|payment|de diye|diye|took|taken|stolen)"
 TOTAL_WORDS = re.compile(r"\b(kul|total|milakar|mila kar|sab milakar|in all|altogether|overall)\b[^\d]{0,14}$", re.I)
 TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\s*(am|pm|baje)?", re.I)
-HOUR_RE = re.compile(r"\b(subah|dopahar|shaam|sham|raat|morning|evening|night)?\s*([1-9]|1[0-2])\s*(baje|am|pm|o'?clock)\b", re.I)
+HOUR_RE = re.compile(r"\b(subah|dopahar|shaam|sham|raat|rat|morning|evening|night)?\s*([1-9]|1[0-2])\s*(baje|am|pm|o'?clock)\b", re.I)
 UPI_FIND = re.compile(r"\b[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z][a-zA-Z0-9]{1,30}\b")
 URL_FIND = re.compile(r"\b(?:https?://)?(?:www\.)?[a-z0-9\-]+\.(?:com|in|net|org|xyz|top|info|online|site|link|app|co|me|live|shop)(?:/[^\s]*)?", re.I)
 PHONE_FIND = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
@@ -71,8 +71,8 @@ def detect_identity(low: str, banks: list[str]) -> Optional[str]:
 def _to_24h(hour: int, minute: int, marker: str | None, period: str | None) -> str:
     marker = (marker or "").lower()
     period = (period or "").lower()
-    late_night = period in {"raat", "night"} and hour <= 4          # "raat 2 baje" = 2 am
-    if (marker == "pm" or period in {"dopahar", "shaam", "sham", "raat", "evening", "night"}) and not late_night:
+    late_night = period in {"raat", "rat", "night"} and hour <= 4          # "raat 2 baje" = 2 am
+    if (marker == "pm" or period in {"dopahar", "shaam", "sham", "raat", "rat", "evening", "night"}) and not late_night:
         if hour < 12:
             hour += 12
     if marker == "am" and hour == 12:
@@ -91,7 +91,7 @@ def find_times(text: str) -> list[tuple[int, str]]:
     out = []
     for m in TIME_RE.finditer(text):
         before = text[max(0, m.start() - 12):m.start()].lower()
-        period = re.search(r"(subah|dopahar|shaam|sham|raat|morning|evening|night)\s*$", before)
+        period = re.search(r"\b(subah|dopahar|shaam|sham|raat|rat|morning|evening|night)\s*$", before)
         h, mi = int(m.group(1)), int(m.group(2))
         marker = (m.group(3) or "").lower()
         if not period and marker not in ("am", "pm") and 1 <= h <= 6:

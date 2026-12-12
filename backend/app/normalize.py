@@ -29,6 +29,15 @@ DEVANAGARI_MAP = {
     "बिजली": "bijli", "बिल": "bill", "नौकरी": "naukri", "आया": "aaya", "मुझे": "mujhe", "मेरे": "mere", "से": "se",
     "पे": "pe", "पर": "par", "और": "aur", "फिर": "phir", "था": "tha", "है": "hai", "एक": "ek", "दो": "do",
     "तीन": "teen", "चार": "char", "पांच": "paanch", "पाँच": "paanch", "दस": "das", "बीस": "bees", "पचास": "pachaas",
+    "एसबीआई": "sbi", "एचडीएफसी": "hdfc", "आईसीआईसीआई": "icici", "एक्सिस": "axis", "कोटक": "kotak", "केनरा": "canara",
+    "पीएनबी": "pnb", "शाम": "shaam", "सुबह": "subah", "रात": "raat", "दोपहर": "dopahar", "कल": "kal", "आज": "aaj",
+    "पैसे": "paise", "गया": "gaya", "निकल": "nikal", "खाते": "khate", "खाता": "khata", "फ्रॉड": "fraud", "ठगी": "thagi",
+    "नाम": "naam", "के": "ke", "का": "ka", "की": "ki", "में": "mein", "भेजे": "bheje", "दिए": "diye", "हजार": "hazaar",
+    "पता": "pata", "अगला": "agla", "अगली": "agli", "आगे": "aage", "दोबारा": "dobara", "रुको": "ruko", "बस": "bas",
+    "दूसरा": "doosra", "पहला": "pehla", "वाला": "wala", "शिकायत": "shikayat", "कंप्लेंट": "complaint", "चेक": "check",
+    "एसएमएस": "sms", "शुरू": "shuru", "मेरा": "mera", "नंबर": "number", "गई": "gayi", "गयी": "gayi", "हो": "ho",
+    "ठीक": "theek", "जी": "ji", "नहीं पता": "nahi pata", "मालूम": "maloom", "याद": "yaad", "क्या": "kya", "अब": "ab",
+    "करूं": "karun", "करूँ": "karun", "मदद": "madad", "नेक्स्ट": "next", "ओके": "ok", "हैलो": "hello", "नमस्ते": "namaste",
     "ओटीपी": "otp", "पिन": "pin", "केवाईसी": "kyc", "व्हाट्सएप": "whatsapp", "मैसेज": "message",
 }
 DEV_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")

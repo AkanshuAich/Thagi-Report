@@ -1,19 +1,24 @@
 """Thagi Report API. Also serves the built React app, so one container runs everything."""
 from __future__ import annotations
 
+import asyncio
+import json
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
 from pydantic import BaseModel
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import channels, db
+from . import channels, chat, db
+from . import number_reports
+from . import live, whatsapp_meta
 from .dialogue import apply_answer, apply_correction, check_sms, explain_no_change, intent, next_question, summary, t
 from .extractor import extract
 from .llm import classify_fraud, llm_configured
@@ -22,6 +27,7 @@ from .models import (Case, AnalyzeRequest, AnalyzeResponse, AnswerRequest, Compl
 from .normalize import detect_language, hindi_score, word_count
 from .outputs import build_pack
 from .portal import intake_payload, portal_steps
+from .scam_check import check as scam_check
 from .safety import find_secrets, scrub
 from .sms_match import (Choice, SmsItem, apply_choices, describe, match_messages, match_spoken, reply_sms,
                         split_messages, utr_from_speech)
@@ -30,6 +36,7 @@ from .stt_wispr import transcribe, wispr_configured
 from .vocab import dictionary_context
 
 app = FastAPI(title="Thagi Report API", version="0.1.0")
+number_reports.seed_demo()          # demo data: one number with two older reports (switch off with DEMO_SEED=0)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 FRAUD_SIGNALS = ("kat", "gaye", "rupaye", "rs", "paise", "upi", "otp", "fraud", "scam", "link", "call", "debit",
@@ -244,6 +251,144 @@ async def sms_inbound(request: Request):
 def phone_reply(req: PhoneReplyRequest):
     """The SMS we send back to a keypad phone once the complaint is ready."""
     return {"messages": reply_sms(req.case, req.complaint_id)}
+
+
+class ScamCheckRequest(BaseModel):
+    text: str
+    language: Optional[str] = None
+
+
+@app.post("/api/scam-check")
+def api_scam_check(req: ScamCheckRequest):
+    """'Kya yeh thagi hai?': a quick verdict, its reason and what to do now."""
+    return scam_check(req.text, req.language)
+
+
+class ChatRequest(BaseModel):
+    chat_id: str
+    text: str = ""
+    forwarded: bool = False          # the text was forwarded from the phone's inbox (counts as proof)
+
+
+@app.post("/api/chat")
+def api_chat(req: ChatRequest):
+    """One message to the Thagi Report chat number. The chat remembers its place per chat_id (phone number)."""
+    if not re.fullmatch(r"[A-Za-z0-9_+\-]{3,64}", req.chat_id):
+        raise HTTPException(400, "Bad chat_id")
+    return chat.handle(req.chat_id, req.text[:6000], req.forwarded)
+
+
+@app.post("/api/chat/reset")
+def api_chat_reset(req: ChatRequest):
+    chat.reset(req.chat_id)
+    return {"reset": True}
+
+
+@app.post("/api/chat/inbound")
+async def chat_inbound(request: Request):
+    """Webhook shape for a WhatsApp Business API provider: From and Body in, text replies out."""
+    if request.headers.get("content-type", "").startswith("application/json"):
+        data = await request.json()
+    else:
+        data = dict(await request.form())
+    sender = re.sub(r"\D", "", str(data.get("From") or data.get("from") or ""))
+    body = str(data.get("Body") or data.get("body") or data.get("text") or "")
+    if len(sender) < 10:
+        raise HTTPException(400, "From is required")
+    reply = chat.handle("wa" + sender, body[:6000])
+    return {"to": sender, "replies": [m.text for m in reply.messages]}
+
+
+# ---- WhatsApp on a real phone, through Meta's Cloud API -------------------------------------------
+@app.get("/api/whatsapp/meta")
+def whatsapp_meta_verify(request: Request):
+    """Meta calls this once when the webhook is added in the dashboard."""
+    q = request.query_params
+    challenge = whatsapp_meta.verify(q.get("hub.mode"), q.get("hub.verify_token"), q.get("hub.challenge"))
+    if challenge is None:
+        raise HTTPException(403, "Verify token does not match META_VERIFY_TOKEN")
+    return PlainTextResponse(challenge)
+
+
+@app.post("/api/whatsapp/meta")
+async def whatsapp_meta_inbound(request: Request, background: BackgroundTasks):
+    """Every WhatsApp message. Answer 200 at once (Meta retries slow answers); the chat runs in the background."""
+    raw = await request.body()
+    if not whatsapp_meta.signature_ok(raw, request.headers.get("x-hub-signature-256")):
+        whatsapp_meta.note("bad_signature")
+        raise HTTPException(401, "Bad signature")
+    try:
+        payload = json.loads(raw or b"{}")
+    except ValueError:
+        raise HTTPException(400, "Not JSON")
+    items = [i for i in whatsapp_meta.parse(payload) if whatsapp_meta.first_time(i.msg_id)]
+    for item in items:
+        whatsapp_meta.note("message_in", kind=item.kind, forwarded=item.forwarded)
+        background.add_task(whatsapp_meta.handle, item)
+    return {"received": len(items)}
+
+
+@app.get("/api/whatsapp/status")
+def whatsapp_status():
+    """Setup check: which settings are present and what happened recently (no message text)."""
+    return whatsapp_meta.status()
+
+
+# ---- Live view: the real WhatsApp chat, mirrored on the big screen ---------------------------------------
+def _local_only(request: Request) -> None:
+    """The live view shows people's messages, so it answers only on this computer, never through the tunnel."""
+    if os.getenv("LIVE_VIEW_PUBLIC") == "1":
+        return
+    if request.headers.get("cf-connecting-ip") or request.headers.get("cf-ray"):
+        raise HTTPException(403, "The live view opens only on the computer running Thagi Report")
+
+
+@app.get("/api/whatsapp/live")
+def whatsapp_live(request: Request, since: int = 0):
+    """Everything after `since`: messages in, replies out, and the complaint as it fills in."""
+    _local_only(request)
+    return live.since(since)
+
+
+@app.get("/api/whatsapp/live/stream")
+async def whatsapp_live_stream(request: Request, since: int = 0):
+    """The same, pushed to the browser the moment it happens (server-sent events)."""
+    _local_only(request)
+
+    last = request.headers.get("last-event-id", "")
+    start = int(last) if last.isdigit() else since           # a reconnecting browser says where it got to
+
+    async def events():
+        seen, quiet = start, 0.0
+        reset = seen > live.latest_seq()                     # the server restarted: send everything afresh
+        if reset:
+            seen = 0
+        yield "retry: 1500\n\n"
+        if reset:
+            yield f"id: {live.latest_seq()}\ndata: {json.dumps({**live.since(0), 'reset': True}, ensure_ascii=False)}\n\n"
+            seen = live.latest_seq()
+        while not await request.is_disconnected():
+            if live.latest_seq() != seen:
+                batch = live.since(seen)
+                seen = batch["seq"]
+                quiet = 0.0
+                yield f"id: {seen}\ndata: {json.dumps(batch, ensure_ascii=False)}\n\n"
+            else:
+                await asyncio.sleep(0.2)
+                quiet += 0.2
+                if quiet >= 15:                         # keeps proxies from closing a quiet connection
+                    quiet = 0.0
+                    yield ": still here\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.post("/api/whatsapp/live/clear")
+def whatsapp_live_clear(request: Request):
+    _local_only(request)
+    live.clear()
+    return {"ok": True}
 
 
 @app.post("/api/complaint")

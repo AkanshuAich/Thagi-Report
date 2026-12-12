@@ -138,7 +138,7 @@ def summary(case: Case) -> str:
         if case.fraudster.phones:
             s += f" Fraudster ka number {case.fraudster.phones[0]}."
     else:
-        s = f"You faced a {label}."
+        s = f"You faced {'an' if label[:1].lower() in 'aeiou' else 'a'} {label}."
         if parts:
             s += f" {len(parts)} payment{'s' if len(parts) > 1 else ''} went: {', '.join(parts)}."
             if len(parts) > 1:
@@ -350,9 +350,12 @@ def apply_answer(case: Case, field: str, text: str) -> tuple[Case, Optional[str]
             return c, "bad_upi"
         if re.search(r"\d{4,}", clean):
             return c, "bad_phone"
+        if is_decline(text):
+            c.skipped_fields.append(field)
+            return c, None
         merged = extract(text, c)
-        if merged.fraudster.urls or merged.fraudster.apps:
-            return merged, None
+        if len(merged.fraudster.urls) > len(c.fraudster.urls) or len(merged.fraudster.apps) > len(c.fraudster.apps):
+            return merged, None      # a new link or app name was said (an app from the story is not an answer)
         if is_decline(text):
             c.skipped_fields.append(field)
             return c, None

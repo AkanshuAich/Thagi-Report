@@ -461,3 +461,334 @@ def test_failed_send_is_logged_and_points_to_manual_filing(monkeypatch):
     r = client.post(f"/api/complaints/{cid}/send", json={"channel": "partner_api", "consent": True})
     assert r.status_code == 502 and "1930" in r.json()["detail"]
     assert client.get(f"/api/complaints/{cid}/deliveries").json()["items"][-1]["status"] == "failed"
+
+
+# ---- "Kya yeh thagi hai?" and the chat number ---------------------------------------------------
+
+def test_scam_check_names_the_scam_and_why():
+    r = client.post("/api/scam-check", json={"text": "Koi CBI officer bol raha hai mera Aadhaar money laundering case mein hai, "
+                                                      "video call pe hoon, paise transfer karne bol raha hai"}).json()
+    assert r["level"] == "scam" and "digital_arrest" in r["patterns"]
+    assert "video call" in r["reply"] and "call kaatiye" in r["reply"].lower()
+    r = client.post("/api/scam-check", json={"text": "Someone on telegram says do like and review tasks, first deposit 1000 to earn commission"}).json()
+    assert r["level"] == "scam" and r["language"] == "en" and "job_task" in r["patterns"]
+
+
+def test_scam_check_stays_careful_when_it_could_be_real():
+    r = client.post("/api/scam-check", json={"text": "Mummy ko call aaya ki beta ka accident hua hai hospital mein turant paise bhejo"}).json()
+    assert r["level"] == "suspicious"                       # it might be real: tell them to call the person first
+    r = client.post("/api/scam-check", json={"text": "Mera dost bol raha hai usko 2000 chahiye kal tak"}).json()
+    assert r["level"] == "unknown" and "OTP" in r["reply"]
+
+
+def test_scam_check_sees_money_already_gone():
+    r = client.post("/api/scam-check", json={"text": "Bank se call aaya OTP diya aur 49,999 kat gaye"}).json()
+    assert r["money_gone"] is True and "complaint" in r["reply"].lower()
+
+
+def _chat(cid, text):
+    return client.post("/api/chat", json={"chat_id": cid, "text": text}).json()
+
+
+def test_chat_full_complaint_from_story_to_pack():
+    cid = "test-full"
+    client.post("/api/chat/reset", json={"chat_id": cid})
+    assert _chat(cid, "hi")["stage"] == "menu"
+    assert _chat(cid, "2")["stage"] == "story"
+    r = _chat(cid, "Mujhe call aaya, bola SBI se hoon, KYC update karna hai. WhatsApp pe link bheja. "
+                   "Link kholte hi 12:40 pe 49,999 kat gaye, phir 1:05 pe 25,000 aur.")
+    assert r["stage"] == "confirm" and "25,000" in r["messages"][0]["text"]
+    r = _chat(cid, "25,000 nahi, 20,000 tha")
+    assert "20,000" in r["messages"][0]["text"] and r["stage"] == "confirm"
+    assert _chat(cid, "haan")["stage"] == "answer"
+    r = _chat(cid, "nahi pata")
+    assert r["stage"] == "sms"
+    r = _chat(cid, "\n\n".join(m["body"] for m in INBOX[:4]))
+    assert r["stage"] == "sms_confirm" and "2 SMS mil gaye" in r["messages"][0]["text"]
+    r = _chat(cid, "haan")
+    assert r["stage"] == "readback" and "7 6 0 1" in r["messages"][-1]["text"]   # numbers read back before the pack
+    r = _chat(cid, "haan")
+    assert r["stage"] == "done" and r["complaint_id"]
+    kinds = [m["kind"] for m in r["messages"]]
+    assert kinds.count("pack") == 3 and "done" in kinds
+    assert [t["utr"] for t in r["case"]["transactions"]] == ["433512887601", "433513009128"]
+    r = _chat(cid, "ab kya")
+    assert r["complaint_id"] in r["messages"][0]["text"] and "1930" in r["messages"][0]["text"]
+    # coming back later with "hi": welcome back with tap buttons, and a new complaint starts fresh
+    r = _chat(cid, "hi")
+    assert r["stage"] == "done" and r["complaint_id"] in r["messages"][0]["text"]
+    assert len(r["messages"][0]["buttons"]) == 3
+    r = _chat(cid, "🆕 Nayi complaint")
+    assert r["stage"] == "story" and not r["complaint_id"]
+
+
+def test_chat_check_then_handoff_keeps_one_story():
+    cid = "test-check"
+    client.post("/api/chat/reset", json={"chat_id": cid})
+    r = _chat(cid, "Koi CBI officer bol raha hai mera Aadhaar case mein hai, video call pe hoon, paise transfer karne bol raha hai")
+    assert r["messages"][0]["kind"] == "alert" and r["messages"][0]["level"] == "scam" and r["stage"] == "after_check"
+    # later the same person comes back after losing money: the story goes straight into the complaint
+    r = _chat(cid, "Maine unko 3 baje 50,000 transfer kar diye HDFC se, ab kya karun")
+    assert r["stage"] == "confirm" and "50,000" in " ".join(m["text"] for m in r["messages"])
+
+
+def test_chat_never_traps_and_skips_after_two_misses():
+    cid = "test-miss"
+    client.post("/api/chat/reset", json={"chat_id": cid})
+    _chat(cid, "2")
+    _chat(cid, "Bank se call aaya, link khola aur 10,000 kat gaye 2 baje SBI se")
+    r = _chat(cid, "haan")
+    assert r["stage"] == "answer"                            # asks for the fraudster's number
+    _chat(cid, "pata nahi kaun tha woh aadmi sach mein")       # declines: skipped
+    r = _chat(cid, "SMS nahi hai")
+    assert r["stage"] == "done"
+
+
+def test_chat_inbound_webhook_uses_phone_number():
+    r = client.post("/api/chat/inbound", data={"From": "whatsapp:+919876543210", "Body": "hi"}).json()
+    assert r["to"] == "919876543210" and "Thagi Report" in r["replies"][0]
+
+
+def test_stress_set_every_story_finishes():
+    """60 off-script stories (eval/stories.py): every chat must end with a pack, an alert or a kind reply."""
+    from eval.stress import run_set
+    from eval.stories import HELD_OUT, STORIES
+    for stories in (STORIES, HELD_OUT):
+        res = run_set(stories)
+        failed = [r["id"] for r in res["rows"] if not r["chat"]["ok"]]
+        assert not failed, failed
+
+
+def test_chat_readback_and_1930_copilot_by_voice():
+    cid = "test-copilot"
+    client.post("/api/chat/reset", json={"chat_id": cid})
+    _chat(cid, "pehla wala")                                   # menu choice said, not tapped
+    r = _chat(cid, "doosra")
+    assert r["stage"] == "story"
+    _chat(cid, "Kal raat 9 baje KYC ke naam pe call aaya, SBI se 15,000 kat gaye, number 9876543210 tha")
+    _chat(cid, "haan")
+    r = _chat(cid, "SMS nahi hai")
+    assert r["stage"] == "done"                                # nothing new since 'haan': no second read-back
+    r = _chat(cid, "call shuru")
+    assert r["stage"] == "copilot" and r["messages"][-1]["kind"] == "speak" and "(1/" in r["messages"][-1]["text"]
+    r = _chat(cid, "dobara")
+    assert "(1/" in r["messages"][-1]["text"]
+    for _ in range(12):
+        r = _chat(cid, "agla")
+        if r["stage"] == "ack":
+            break
+    assert r["stage"] == "ack"
+    r = _chat(cid, "mera number hai 2 0 2 6 1 2 1 2 3 4 5")
+    assert r["stage"] == "done" and "20261212345" in r["messages"][0]["text"]
+    r = _chat(cid, "ab kya")
+    assert "20261212345" in r["messages"][0]["text"]
+
+
+def test_chat_rant_and_bare_story_still_reach_questions():
+    cid = "test-rant"
+    client.post("/api/chat/reset", json={"chat_id": cid})
+    r = _chat(cid, "paise kat gaye bas")
+    assert r["stage"] == "answer"                              # straight to "kitne rupaye gaye?", never stuck
+    client.post("/api/chat/reset", json={"chat_id": cid})
+    r = _chat(cid, "நேற்று என் கணக்கில் இருந்து பணம்")
+    assert "Hindi" in r["messages"][0]["text"]
+
+
+def test_number_reports_resist_fake_reports():
+    from datetime import timedelta
+    from app import number_reports as nr
+    n = "9000011111"
+    # typed-only reports never count, however many
+    for i in range(5):
+        nr.record(n, f"typer-{i}", "typed")
+    assert not nr.signal(n).warn
+    # three real reports on ONE day: still no warning (needs at least two different days)
+    for i in range(3):
+        assert nr.record(n, f"real-{i}", "message") == "counted"
+    assert nr.signal(n).warn is False and nr.signal(n).counted == 3
+    # the same person again counts once
+    assert nr.record(n, "real-0", "message") == "duplicate"
+    # an older report from someone else on another day: now a warning
+    with nr._conn() as con:
+        con.execute("UPDATE number_reports SET created_at=? WHERE reporter_hash=?",
+                    ((nr._now() - timedelta(days=4)).isoformat(), nr._hash("real-0")))
+    assert nr.signal(n).warn
+    # never tagged: 1930, toll-free, short numbers
+    assert nr.record("1930", "x", "message") == "never" and nr.signal("18001234567").status == "never"
+    # one reporter, many numbers: past the daily limit the rest are kept but never counted
+    out = [nr.record(f"98000000{i:02d}", "spammer", "message") for i in range(5)]
+    assert out[:3] == ["counted"] * 3 and out[3:] == ["held", "held"]
+    # owner reply: only from the reported number itself
+    assert not nr.owner_appeal(n, "9999999999")
+    assert nr.owner_appeal(n, n) and nr.signal(n).status == "paused"
+
+
+def test_number_reports_burst_from_new_reporters_is_held():
+    from datetime import timedelta
+    from app import number_reports as nr
+    n = "9000022222"
+    with nr._conn() as con:                                   # two genuine older reports
+        for i, d in enumerate((6, 2)):
+            con.execute("INSERT INTO number_reports (number_hash, reporter_hash, proof, created_at) VALUES (?,?,?,?)",
+                        (nr._hash(n), nr._hash(f"old-{i}"), "message", (nr._now() - timedelta(days=d)).isoformat()))
+    for i in range(5):                                        # then a sudden burst from brand-new reporters
+        nr.record(n, f"burst-{i}", "message")
+    assert nr.signal(n).status == "held" and not nr.signal(n).warn
+
+
+def test_chat_warning_loop_report_then_next_person_is_warned():
+    msg = "Dear customer, aapka bijli connection aaj raat kat jayega. Turant is number pe call kare 9812345670"
+    for who in ("loop-a", "loop-b"):
+        client.post("/api/chat/reset", json={"chat_id": who})
+    r = client.post("/api/chat", json={"chat_id": "loop-a", "text": msg, "forwarded": True}).json()
+    assert not any("XXXXXX5670" in m["text"] for m in r["messages"])     # 2 older reports: not enough yet
+    r = _chat("loop-a", "report karein")
+    assert "sancharsaathi.gov.in" in r["messages"][0]["text"] and "9812345670" in r["messages"][0]["text"]
+    r = client.post("/api/chat", json={"chat_id": "loop-b", "text": msg, "forwarded": True}).json()
+    warn = [m for m in r["messages"] if "XXXXXX5670" in m["text"]]
+    assert warn and "pakka nahi" in warn[0]["text"]                        # worded as unverified, never "fraud number"
+
+
+# ---- WhatsApp through Meta's Cloud API (no network: the Graph API calls are replaced by fakes) ----
+def _meta_payload(msg: dict, phone_id: str = "123456") -> dict:
+    return {"object": "whatsapp_business_account", "entry": [{"id": "WABA", "changes": [{"field": "messages", "value": {
+        "messaging_product": "whatsapp", "metadata": {"display_phone_number": "15550001111", "phone_number_id": phone_id},
+        "contacts": [{"profile": {"name": "Test"}, "wa_id": "919811122233"}], "messages": [msg]}}]}]}
+
+
+def _meta_setup(monkeypatch, secret=""):
+    from app import whatsapp_meta as wm
+    sent = []
+
+    async def fake_send(path, body):
+        sent.append((path, body))
+        return 200
+
+    async def fake_download(media_id):
+        return b"OggS-fake-audio"
+
+    async def fake_stt(audio, mime="audio/ogg"):
+        return "Kal raat 9 baje SBI se 15,000 kat gaye, KYC ka call tha"
+
+    monkeypatch.setenv("META_TOKEN", "test-token")
+    monkeypatch.setenv("META_VERIFY_TOKEN", "thagi-verify")
+    monkeypatch.setenv("META_APP_SECRET", secret)
+    monkeypatch.setattr(wm, "send", fake_send)
+    monkeypatch.setattr(wm, "download", fake_download)
+    monkeypatch.setattr(wm.stt, "transcribe", fake_stt)
+    return wm, sent
+
+
+def test_whatsapp_meta_verify_handshake(monkeypatch):
+    _meta_setup(monkeypatch)
+    ok = client.get("/api/whatsapp/meta", params={"hub.mode": "subscribe", "hub.verify_token": "thagi-verify", "hub.challenge": "42"})
+    assert ok.status_code == 200 and ok.text == "42"
+    bad = client.get("/api/whatsapp/meta", params={"hub.mode": "subscribe", "hub.verify_token": "wrong", "hub.challenge": "42"})
+    assert bad.status_code == 403
+
+
+def test_whatsapp_meta_text_buttons_and_dedupe(monkeypatch):
+    wm, sent = _meta_setup(monkeypatch)
+    client.post("/api/chat/reset", json={"chat_id": "wa919811122233"})
+    msg = {"from": "919811122233", "id": "wamid.T1", "timestamp": "1", "type": "text", "text": {"body": "hi"}}
+    r = client.post("/api/whatsapp/meta", json=_meta_payload(msg))
+    assert r.json() == {"received": 1}
+    bodies = [b for _, b in sent]
+    assert bodies[0]["status"] == "read"                                        # blue ticks first
+    menu = [b for b in bodies if b.get("type") == "interactive"][0]
+    assert "Thagi Report" in menu["interactive"]["body"]["text"]
+    titles = [x["reply"]["title"] for x in menu["interactive"]["action"]["buttons"]]
+    assert all(len(t) <= 20 for t in titles) and len(titles) == 2
+    assert all(p == "123456/messages" for p, _ in sent)                          # phone ID taken from the webhook
+    # Meta resends the same message: it is handled once
+    sent.clear()
+    assert client.post("/api/whatsapp/meta", json=_meta_payload(msg)).json() == {"received": 0}
+    assert sent == []
+    # tapping a reply button sends back its id (the full text), which the chat understands
+    button_id = menu["interactive"]["action"]["buttons"][1]["reply"]["id"]
+    tap = {"from": "919811122233", "id": "wamid.T2", "timestamp": "2", "type": "interactive",
+           "interactive": {"type": "button_reply", "button_reply": {"id": button_id, "title": "x"}}}
+    client.post("/api/whatsapp/meta", json=_meta_payload(tap))
+    assert any("Shuru se boliye" in (b.get("text") or {}).get("body", "") for _, b in sent)
+
+
+def test_whatsapp_meta_voice_note_and_signature(monkeypatch):
+    import hashlib
+    import hmac
+    import json as _json
+    wm, sent = _meta_setup(monkeypatch, secret="app-secret")
+    client.post("/api/chat/reset", json={"chat_id": "wa919811122233"})
+    msg = {"from": "919811122233", "id": "wamid.V1", "timestamp": "3", "type": "audio",
+           "audio": {"id": "MEDIA1", "mime_type": "audio/ogg; codecs=opus", "voice": True}}
+    raw = _json.dumps(_meta_payload(msg)).encode()
+    assert client.post("/api/whatsapp/meta", content=raw, headers={"content-type": "application/json"}).status_code == 401
+    sig = "sha256=" + hmac.new(b"app-secret", raw, hashlib.sha256).hexdigest()
+    r = client.post("/api/whatsapp/meta", content=raw, headers={"content-type": "application/json", "x-hub-signature-256": sig})
+    assert r.status_code == 200
+    texts = [(b.get("text") or {}).get("body", "") + (b.get("interactive") or {}).get("body", {}).get("text", "") for _, b in sent]
+    assert any("Humne suna" in t for t in texts)                                 # shows what it heard
+    assert any("15,000" in t for t in texts)                                     # the story went into the complaint flow
+
+
+def test_whatsapp_meta_long_text_splits_buttons():
+    from app.whatsapp_meta import build_payloads
+    out = build_payloads("91999", "x" * 2000, ["Haan, sahi hai"], "hi")
+    assert out[0]["type"] == "text" and out[1]["type"] == "interactive"
+    assert out[1]["interactive"]["body"]["text"] == "Chuniye 👇"
+
+
+# ---- Live view: the real WhatsApp chat mirrored on the big screen ----------------------------------
+def test_whatsapp_live_mirrors_chat_and_case(monkeypatch):
+    wm, sent = _meta_setup(monkeypatch)
+    client.post("/api/chat/reset", json={"chat_id": "wa919811122233"})
+    client.post("/api/whatsapp/live/clear")
+    start = client.get("/api/whatsapp/live").json()["seq"]
+    story = ("Mujhe call aaya SBI se hoon bola, OTP 482913 maanga, phir 2 baje 25,000 kat gaye")
+    msg = {"from": "919811122233", "id": "wamid.L1", "timestamp": "5", "type": "text", "text": {"body": story}}
+    client.post("/api/whatsapp/meta", json=_meta_payload(msg))
+    items = client.get("/api/whatsapp/live", params={"since": start}).json()["items"]
+    kinds = [i["kind"] for i in items]
+    assert kinds[0] == "in" and "case" in kinds and "out" in kinds            # message in, complaint state, replies
+    first = items[0]
+    assert first["chat"] == "•••• 2233"                                       # only the last 4 digits
+    assert "482913" not in first["text"] and "25,000" in first["text"]        # the OTP is removed before it is shown
+    case = [i for i in items if i["kind"] == "case"][-1]["case"]
+    assert any(p["amount"] == 25000 for p in case["payments"])
+    outs = [i for i in items if i["kind"] == "out"]
+    assert outs and any(o["buttons"] for o in outs)
+    # a voice note shows what was heard
+    voice = {"from": "919811122233", "id": "wamid.L2", "timestamp": "6", "type": "audio",
+             "audio": {"id": "MEDIA2", "mime_type": "audio/ogg"}}
+    seq = client.get("/api/whatsapp/live").json()["seq"]
+    client.post("/api/whatsapp/meta", json=_meta_payload(voice))
+    heard = client.get("/api/whatsapp/live", params={"since": seq}).json()["items"][0]
+    assert heard["via"] == "voice" and "15,000" in heard["text"]
+    # a number from before a server restart (ahead of ours) gets everything, marked as a reset
+    assert client.get("/api/whatsapp/live", params={"since": 10**9}).json().get("reset") is True
+    # clearing empties the screen
+    client.post("/api/whatsapp/live/clear")
+    assert [i["kind"] for i in client.get("/api/whatsapp/live").json()["items"]] == ["cleared"]
+
+
+def test_whatsapp_live_only_on_this_computer(monkeypatch):
+    monkeypatch.delenv("LIVE_VIEW_PUBLIC", raising=False)
+    tunnel = {"cf-connecting-ip": "203.0.113.7"}
+    assert client.get("/api/whatsapp/live", headers=tunnel).status_code == 403
+    assert client.post("/api/whatsapp/live/clear", headers=tunnel).status_code == 403
+    assert client.get("/api/whatsapp/live/stream", headers=tunnel).status_code == 403
+    assert client.get("/api/whatsapp/live").status_code == 200
+
+
+def test_whatsapp_live_marks_failed_sends(monkeypatch):
+    wm, sent = _meta_setup(monkeypatch)
+
+    async def expired_token(path, body):
+        return 401                                                          # Meta refuses: token expired
+
+    monkeypatch.setattr(wm, "send", expired_token)
+    client.post("/api/chat/reset", json={"chat_id": "wa919811122233"})
+    seq = client.get("/api/whatsapp/live").json()["seq"]
+    msg = {"from": "919811122233", "id": "wamid.F1", "timestamp": "7", "type": "text", "text": {"body": "hi"}}
+    client.post("/api/whatsapp/meta", json=_meta_payload(msg))
+    outs = [i for i in client.get("/api/whatsapp/live", params={"since": seq}).json()["items"] if i["kind"] == "out"]
+    assert len(outs) == 1 and outs[0]["delivered"] is False                 # shown once, marked, no flood of retries
