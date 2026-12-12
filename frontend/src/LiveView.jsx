@@ -48,7 +48,7 @@ function useLiveFeed() {
       const tick = async () => {
         try {
           const r = await fetch(`/api/whatsapp/live?since=${seqRef.current}`);
-          if (r.status === 403) { setState("blocked"); return; }
+          if (r.status === 403) { setState("blocked"); clearInterval(poll); return; }
           take(await r.json());
           setState("polling");
         } catch {
@@ -59,18 +59,23 @@ function useLiveFeed() {
       poll = setInterval(tick, 1000);
     };
     let failures = 0;
+    let opened = false;
+    let giveUp = null;
     if ("EventSource" in window) {
       es = new EventSource(`/api/whatsapp/live/stream?since=0`);
-      es.onopen = () => { failures = 0; setState("live"); };
+      // a stream that never opens (a proxy holding it back) must not leave the page on "Connecting…"
+      giveUp = setTimeout(() => { if (!opened) { es.close(); startPolling(); } }, 4000);
+      es.onopen = () => { opened = true; clearTimeout(giveUp); failures = 0; setState("live"); };
       es.onmessage = (e) => { try { take(JSON.parse(e.data)); } catch { /* a broken line: the next one carries on */ } };
       es.onerror = () => {
+        if (es.readyState === 2) { clearTimeout(giveUp); startPolling(); return; } // closed for good (the server said no): no retry is coming
         failures += 1;
-        if (failures >= 3) { es.close(); startPolling(); } else setState("connecting");
+        if (failures >= 3) { clearTimeout(giveUp); es.close(); startPolling(); } else setState("connecting");
       };
     } else {
       startPolling();
     }
-    return () => { stopped = true; es?.close(); if (poll) clearInterval(poll); };
+    return () => { stopped = true; clearTimeout(giveUp); es?.close(); if (poll) clearInterval(poll); };
   }, []);
 
   return { items, state };
@@ -204,7 +209,7 @@ function CaseBoard({ snap }) {
 
 const STATE_TEXT = {
   connecting: "Connecting…", live: "Live", polling: "Live (checking every second)",
-  offline: "Can't reach the server", blocked: "Open this on the computer running Thagi Report",
+  offline: "Can't reach the server", blocked: "Live view is off on the public link. Open it on the laptop running Thagi Report, or set LIVE_VIEW_PUBLIC=1",
 };
 
 export default function LiveView() {
