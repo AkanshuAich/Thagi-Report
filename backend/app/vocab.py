@@ -112,6 +112,11 @@ UNITS = {
     "terah": 13, "chaudah": 14, "solah": 16, "satrah": 17, "atharah": 18, "unnis": 19, "pachpan": 55, "pachattar": 75,
     "dedh": 1.5, "dhai": 2.5, "aadha": 0.5, "sawa": 1.25,
 }
+# every Hindi number 1-99, the way people write them in Hinglish (added on top of UNITS above)
+HINDI_1_99 = {'ek': 1, 'do': 2, 'teen': 3, 'char': 4, 'chaar': 4, 'paanch': 5, 'panch': 5, 'chhah': 6, 'chhe': 6, 'che': 6, 'saat': 7, 'aath': 8, 'nau': 9, 'das': 10, 'dus': 10, 'gyarah': 11, 'gyaarah': 11, 'barah': 12, 'baarah': 12, 'terah': 13, 'chaudah': 14, 'pandrah': 15, 'solah': 16, 'satrah': 17, 'atharah': 18, 'athaarah': 18, 'unnis': 19, 'unnees': 19, 'bees': 20, 'bis': 20, 'ikkis': 21, 'ikkees': 21, 'baais': 22, 'bais': 22, 'baees': 22, 'bayees': 22, 'teis': 23, 'teees': 23, 'tees': 30, 'chaubis': 24, 'chaubees': 24, 'chobis': 24, 'pachees': 25, 'pachchis': 25, 'pachis': 25, 'pacchis': 25, 'chhabbis': 26, 'chabbis': 26, 'chhabees': 26, 'sattais': 27, 'sataees': 27, 'atthais': 28, 'athais': 28, 'untis': 29, 'unatis': 29, 'tis': 30, 'iktis': 31, 'ikatees': 31, 'battis': 32, 'battees': 32, 'taintis': 33, 'tetis': 33, 'chautis': 34, 'chontis': 34, 'paintis': 35, 'pentis': 35, 'chhattis': 36, 'chattis': 36, 'saintis': 37, 'sentis': 37, 'adtis': 38, 'artis': 38, 'untalis': 39, 'unchalis': 39, 'chalis': 40, 'chaalis': 40, 'chalees': 40, 'iktalis': 41, 'iktalees': 41, 'bayalis': 42, 'bayalees': 42, 'taintalis': 43, 'chavalis': 44, 'chauvalis': 44, 'paintalis': 45, 'pentalis': 45, 'chhiyalis': 46, 'saintalis': 47, 'adtalis': 48, 'unchas': 49, 'pachas': 50, 'pachaas': 50, 'ikyavan': 51, 'bavan': 52, 'baavan': 52, 'tirpan': 53, 'chauvan': 54, 'pachpan': 55, 'chhappan': 56, 'sattavan': 57, 'atthavan': 58, 'unsath': 59, 'saath': 60, 'iksath': 61, 'basath': 62, 'tirsath': 63, 'chausath': 64, 'painsath': 65, 'chhiyasath': 66, 'sadsath': 67, 'adsath': 68, 'unhattar': 69, 'sattar': 70, 'ikhattar': 71, 'bahattar': 72, 'tihattar': 73, 'chauhattar': 74, 'pachattar': 75, 'pachhattar': 75, 'chhihattar': 76, 'satattar': 77, 'athhattar': 78, 'unasi': 79, 'assi': 80, 'ikyasi': 81, 'bayasi': 82, 'tirasi': 83, 'chaurasi': 84, 'pachasi': 85, 'chhiyasi': 86, 'sattasi': 87, 'atthasi': 88, 'navasi': 89, 'nabbe': 90, 'ikyanve': 91, 'banve': 92, 'tiranve': 93, 'chauranve': 94, 'pachanve': 95, 'chhiyanve': 96, 'sattanve': 97, 'atthanve': 98, 'ninyanve': 99}
+for _w, _n in HINDI_1_99.items():
+    UNITS.setdefault(_w, _n)
+
 MULTIPLIERS = {
     "sau": 100, "hundred": 100, "hazaar": 1000, "hazar": 1000, "hajar": 1000, "thousand": 1000,
     "k": 1000, "lakh": 100000, "lac": 100000, "lakhs": 100000, "crore": 10000000,
@@ -127,3 +132,8 @@ def dictionary_context() -> list[str]:
     words += ["UPI", "UTR", "OTP", "KYC", "1930", "cybercrime.gov.in", "@ybl", "@okaxis", "@oksbi",
               "@okhdfcbank", "@paytm", "@ibl", "@axl", "BESCOM", "AnyDesk", "APK", "CBI", "TRAI"]
     return sorted(set(words))
+
+
+from .i18n import FRAUD_LABELS_X as _FLX  # noqa: E402  (fraud-type names in Bengali, Marathi, Tamil, Kannada)
+for _k, _v in _FLX.items():
+    FRAUD_LABELS.setdefault(_k, {}).update(_v)

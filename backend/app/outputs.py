@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from .bank_directory import lookup
+from .i18n import CALL_SCRIPT, local_time
 from .dialogue import fmt_time, rupees
 from .models import Case
 from .vocab import FRAUD_LABELS, NCRP_SUBCATEGORY
@@ -44,6 +45,19 @@ def call_script(case: Case) -> str:
     txns = [x for x in case.transactions if x.amount]
     total = sum(x.amount for x in txns)
     label = FRAUD_LABELS.get(case.fraud_type, FRAUD_LABELS["other"])
+    if case.language in CALL_SCRIPT:                        # Bengali, Marathi, Tamil, Kannada: read aloud on the call
+        c = CALL_SCRIPT[case.language]
+        lines = [c["hello"], c["faced"].format(label=label.get(case.language) or label["en"]),
+                 c["total"].format(bank=case.victim_bank or "____", n=len(txns), a=rupees(total))]
+        for i, x in enumerate(txns, 1):
+            when = local_time(x.time, case.language) if x.time else _when(x, spoken=True)
+            line = c["txn"].format(i=i, a=rupees(x.amount), when=when)
+            if x.utr:
+                line += f", UTR {' '.join(x.utr[k:k+4] for k in range(0, 12, 4))}"
+            lines.append(line + ".")
+        lines += [s + "." for s in _suspect_lines(case)]
+        lines.append(c["end"])
+        return "\n".join(lines)
     if case.language == "hi":
         lines = [
             "Namaste. Mujhe financial cyber fraud report karna hai.",

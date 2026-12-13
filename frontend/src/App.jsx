@@ -6,7 +6,7 @@ import MatchCards from "./components/MatchCards.jsx";
 import SummarySlip from "./components/SummarySlip.jsx";
 import { GoldenHour, ReadyMeter } from "./components/GoldenHour.jsx";
 import WisprInput from "./components/WisprInput.jsx";
-import { DEMO_INBOX, DEMO_STORIES, UI } from "./content.js";
+import { DEMO_INBOX, DEMO_STORIES, LANGUAGES, UI } from "./content.js";
 import { clearFlow, loadFlow, saveFlow, takeSharedText } from "./flowStore.js";
 import { takePending } from "./offlineQueue.js";
 import { setMuted, speak, stopSpeaking } from "./voice/speak.js";
@@ -16,7 +16,22 @@ const STEP = { STORY: 0, CHECK: 1, GAPS: 2, READY: 3 };
 const MODE = ["story", "check", "gaps", "gaps"];
 const looksLikeSms = (t) => /(debited|ref\s*no|utr|rrn|a\/c|inr|rs\.)/i.test(t) && /\d{10,}/.test(t.replace(/\s/g, ""));
 
-export default function App() {
+// true on a phone-sized screen: the complaint screen then works like an app (action card and composer by the thumb)
+function usePhone() {
+  const query = "(max-width: 720px)";
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia?.(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return undefined;
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  return phone;
+}
+
+export default function App({ startLang = null }) {
+  const phone = usePhone();
   const [lang, setLang] = useState("hi");
   const [step, setStep] = useState(STEP.STORY);
   const [kase, setKase] = useState(null);
@@ -39,7 +54,7 @@ export default function App() {
   const [utrAsk, setUtrAsk] = useState(null);           // read aloud, Ref number unclear: waiting for its 12 digits
   const [utrHeard, setUtrHeard] = useState(null);       // 12 digits heard, waiting for "haan"
   const misses = useRef({ field: null, count: 0 });     // repeated unclear answers to the same question
-  const ui = UI[lang];
+  const ui = UI[lang] || UI.hi;
   const greeted = useRef(false);
   const logEnd = useRef(null);
   const kaseRef = useRef(null);
@@ -81,6 +96,16 @@ export default function App() {
     const el = logEnd.current?.parentElement;
     if (el) el.scrollTop = el.scrollHeight;   // keep the newest message in view without moving the page
   }, [log]);
+  // a language tapped on the home page: start in it
+  useEffect(() => {
+    if (startLang?.code) setLang(startLang.code);
+  }, [startLang]);
+  // on a phone the page is one chat: bring the newest message and the next action into view, like a messaging app
+  useEffect(() => {
+    if (!phone || log.length < 2) return;                     // the first screen stays at the top
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: reduce ? "auto" : "smooth" }));
+  }, [phone, log.length, step, question, found, pack]);
 
   // switching language before anything was said also switches the welcome line
   useEffect(() => {
@@ -361,91 +386,11 @@ export default function App() {
 
   const demoInbox = demo ? DEMO_INBOX[demo.lang] : null;
 
-  return (
-    <div className="app">
-      <aside className="urgent" role="note">
-        <p><strong>{ui.urgentTitle}</strong> <GoldenHour kase={kase} lang={kase?.language || lang} fallback={ui.urgentBody} /></p>
-        <a className="btn btn--alert" href="tel:1930">{ui.call1930}</a>
-      </aside>
-
-      <header className="top">
-        <div className="brand">
-          <img src="/icon.svg" alt="" width="38" height="38" />
-          <div>
-            <h1>Thagi Report</h1>
-            <p className="muted">{ui.tagline}</p>
-          </div>
-        </div>
-        <ol className="steps" aria-label="Progress">
-          {ui.steps.map((s, i) => (
-            <li key={s} className={i === step ? "on" : i < step ? "done" : ""} aria-current={i === step ? "step" : undefined}>
-              <span className="steps__n">{i + 1}</span>
-              <span>{s}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="controls">
-          <div className="seg" role="group" aria-label="Language">
-            <button type="button" aria-pressed={lang === "hi"} onClick={() => setLang("hi")}>Hinglish</button>
-            <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button>
-          </div>
-          <button type="button" className="btn btn--line btn--small" aria-pressed={mute} onClick={() => setMute(!mute)}>
-            {mute ? ui.sound[1] : ui.sound[0]}
-          </button>
-        </div>
-      </header>
-
-      <div className={`layout ${step === STEP.STORY ? "layout--story" : "layout--work-first"}`}>
-        {/* left: the conversation, spoken through Wispr Flow */}
-        <section className="talk" aria-label={ui.talkTitle}>
-          <ol className="log">
-            {log.map((m, i) => (
-              <li key={i} className={`msg msg--${m.who}`}>
-                <span className="msg__who">
-                  {m.who === "app" ? ui.app : ui.you}
-                  {m.who === "you" && <span className={`via via--${m.source}`}>{ui.via[m.source] || m.source}</span>}
-                  {m.who === "you" && <span className="msg__count">{m.words} {ui.words}</span>}
-                </span>
-                <span className="msg__text">{m.text}</span>
-              </li>
-            ))}
-            {busy && <li className="msg msg--app msg--typing" aria-label={ui.sending}><span /><span /><span /></li>}
-            <li ref={logEnd} aria-hidden="true" />
-          </ol>
-          {status && <p className="status" role="status">{status}</p>}
-          {status === ui.offline && (
-            <div className="offline-call">
-              <p><b>{ui.offlineCall}</b></p>
-              <p className="offline-call__script">{ui.offlineScript}</p>
-              <a className="btn btn--ink" href="tel:1930">📞 1930</a>
-            </div>
-          )}
-
-          {step !== STEP.READY ? (
-            <WisprInput
-              ui={ui}
-              lang={lang}
-              mode={MODE[step]}
-              wisprApi={health.wispr_api}
-              onSubmit={onVoice}
-              busy={busy}
-              onStatus={setStatus}
-              demoText={demoText}
-              big={step === STEP.STORY}
-            />
-          ) : (
-            <button type="button" className="btn btn--ink btn--wide" onClick={() => reset()}>{ui.newCase}</button>
-          )}
-
-          <div className="talk__foot">
-            {step === STEP.STORY && <button type="button" className="btn btn--line btn--small" onClick={playDemo} disabled={busy}>{ui.demo}</button>}
-            <a className="btn btn--quiet" href="/phone">{ui.keypadLink}</a>
-          </div>
-        </section>
-
-        {/* right: the complaint as it fills in */}
-        <section className="work" aria-live="polite">
-          {step === STEP.STORY && (
+  // the complaint as it fills in: the right-hand column on a big screen, the card above the composer on a phone
+  const work = (
+    <section className="work" aria-live="polite">
+          {step === STEP.STORY && phone && <History ui={ui} onOpen={openPast} refreshKey={historyKey} />}
+          {step === STEP.STORY && !phone && (
             <div className="panel-card intro">
               <h2>{ui.emptyTitle}</h2>
               <ol className="pipeline">
@@ -474,7 +419,7 @@ export default function App() {
           )}
 
           {step === STEP.GAPS && kase && question && (
-            <div className="panel-card">
+            <div className="panel-card panel-card--gaps">
               <h2>{question.text}</h2>
               {question.input === "sms" && (
                 <div className="sms">
@@ -536,6 +481,98 @@ export default function App() {
 
           {step === STEP.READY && pack && <ComplaintPack pack={pack} id={complaintId} ui={ui} lang={kase?.language || lang} />}
         </section>
+  );
+
+  return (
+    <div className="app">
+      <aside className="urgent" role="note">
+        <p><strong>{ui.urgentTitle}</strong> <GoldenHour kase={kase} lang={kase?.language || lang} fallback={ui.urgentBody} /></p>
+        <a className="btn btn--alert" href="tel:1930">{ui.call1930}</a>
+      </aside>
+
+      <header className="top">
+        <div className="brand">
+          <img src="/icon.svg" alt="" width="38" height="38" />
+          <div>
+            <h1>Thagi Report</h1>
+            <p className="muted">{ui.tagline}</p>
+          </div>
+        </div>
+        <ol className="steps" aria-label="Progress">
+          {ui.steps.map((s, i) => (
+            <li key={s} className={i === step ? "on" : i < step ? "done" : ""} aria-current={i === step ? "step" : undefined}>
+              <span className="steps__n">{i + 1}</span>
+              <span>{s}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="controls">
+          <label className="langpick">
+            <span className="sr-only">Language</span>
+            <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">
+              {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="btn btn--line btn--small sound" aria-pressed={mute} onClick={() => setMute(!mute)}
+            aria-label={mute ? ui.sound[1] : ui.sound[0]}>
+            <span className="sound__icon" aria-hidden="true">{mute ? "🔇" : "🔊"}</span>
+            <span className="sound__text">{mute ? ui.sound[1] : ui.sound[0]}</span>
+          </button>
+        </div>
+      </header>
+
+      <div className={`layout ${step === STEP.STORY ? "layout--story" : "layout--work-first"} ${phone ? "layout--phone" : ""}`}>
+        {/* left: the conversation, spoken through Wispr Flow */}
+        <section className="talk" aria-label={ui.talkTitle}>
+          <ol className="log">
+            {log.map((m, i) => (
+              <li key={i} className={`msg msg--${m.who}`}>
+                <span className="msg__who">
+                  {m.who === "app" ? ui.app : ui.you}
+                  {m.who === "you" && <span className={`via via--${m.source}`}>{ui.via[m.source] || m.source}</span>}
+                  {m.who === "you" && <span className="msg__count">{m.words} {ui.words}</span>}
+                </span>
+                <span className="msg__text">{m.text}</span>
+              </li>
+            ))}
+            {busy && <li className="msg msg--app msg--typing" aria-label={ui.sending}><span /><span /><span /></li>}
+            <li ref={logEnd} aria-hidden="true" />
+          </ol>
+          {status && <p className="status" role="status">{status}</p>}
+          {status === ui.offline && (
+            <div className="offline-call">
+              <p><b>{ui.offlineCall}</b></p>
+              <p className="offline-call__script">{ui.offlineScript}</p>
+              <a className="btn btn--ink" href="tel:1930">📞 1930</a>
+            </div>
+          )}
+
+          {phone && step !== STEP.STORY && work}
+
+          {step !== STEP.READY ? (
+            <WisprInput
+              ui={ui}
+              lang={lang}
+              mode={MODE[step]}
+              wisprApi={health.wispr_api}
+              onSubmit={onVoice}
+              busy={busy}
+              onStatus={setStatus}
+              demoText={demoText}
+              big={step === STEP.STORY}
+            />
+          ) : (
+            <button type="button" className="btn btn--ink btn--wide" onClick={() => reset()}>{ui.newCase}</button>
+          )}
+
+          {phone && step === STEP.STORY && work}
+          <div className="talk__foot">
+            {step === STEP.STORY && <button type="button" className="btn btn--line btn--small" onClick={playDemo} disabled={busy}>{ui.demo}</button>}
+            {!phone && <a className="btn btn--quiet" href="/phone">{ui.keypadLink}</a>}
+          </div>
+        </section>
+
+        {!phone && work}
       </div>
 
       <footer className="foot">

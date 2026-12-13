@@ -9,6 +9,7 @@ import difflib
 import re
 from typing import Optional
 
+from .i18n import MARATHI_MAP, romanise_regional, script_language
 from .vocab import BANKS, MULTIPLIERS, REMOTE_APPS, UNITS, UPI_APPS
 
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
@@ -40,6 +41,9 @@ DEVANAGARI_MAP = {
     "करूं": "karun", "करूँ": "karun", "मदद": "madad", "नेक्स्ट": "next", "ओके": "ok", "हैलो": "hello", "नमस्ते": "namaste",
     "ओटीपी": "otp", "पिन": "pin", "केवाईसी": "kyc", "व्हाट्सएप": "whatsapp", "मैसेज": "message",
 }
+# Hindi numbers 1-99 in Devanagari -> their Hinglish word, so 'बाईस हज़ार' becomes 22000
+DEVANAGARI_MAP.update({'एक': 'ek', 'दो': 'do', 'तीन': 'teen', 'चार': 'char', 'पांच': 'paanch', 'पाँच': 'paanch', 'छह': 'chhah', 'छः': 'chhah', 'छे': 'chhah', 'सात': 'saat', 'आठ': 'aath', 'नौ': 'nau', 'दस': 'das', 'ग्यारह': 'gyarah', 'बारह': 'barah', 'तेरह': 'terah', 'चौदह': 'chaudah', 'पंद्रह': 'pandrah', 'पन्द्रह': 'pandrah', 'सोलह': 'solah', 'सत्रह': 'satrah', 'अठारह': 'atharah', 'उन्नीस': 'unnis', 'बीस': 'bees', 'इक्कीस': 'ikkis', 'बाईस': 'baais', 'बाइस': 'baais', 'तेईस': 'teis', 'चौबीस': 'chaubis', 'पच्चीस': 'pachees', 'छब्बीस': 'chhabbis', 'सत्ताईस': 'sattais', 'अट्ठाईस': 'atthais', 'उनतीस': 'untis', 'तीस': 'tees', 'इकतीस': 'iktis', 'बत्तीस': 'battis', 'तैंतीस': 'taintis', 'चौंतीस': 'chautis', 'पैंतीस': 'paintis', 'छत्तीस': 'chhattis', 'सैंतीस': 'saintis', 'अड़तीस': 'adtis', 'उनतालीस': 'untalis', 'चालीस': 'chalis', 'इकतालीस': 'iktalis', 'बयालीस': 'bayalis', 'तैंतालीस': 'taintalis', 'चवालीस': 'chavalis', 'चौवालीस': 'chavalis', 'पैंतालीस': 'paintalis', 'छियालीस': 'chhiyalis', 'सैंतालीस': 'saintalis', 'अड़तालीस': 'adtalis', 'उनचास': 'unchas', 'पचास': 'pachas', 'इक्यावन': 'ikyavan', 'बावन': 'bavan', 'तिरपन': 'tirpan', 'चौवन': 'chauvan', 'पचपन': 'pachpan', 'छप्पन': 'chhappan', 'सत्तावन': 'sattavan', 'अट्ठावन': 'atthavan', 'उनसठ': 'unsath', 'साठ': 'saath', 'इकसठ': 'iksath', 'बासठ': 'basath', 'तिरसठ': 'tirsath', 'चौंसठ': 'chausath', 'पैंसठ': 'painsath', 'छियासठ': 'chhiyasath', 'सड़सठ': 'sadsath', 'अड़सठ': 'adsath', 'उनहत्तर': 'unhattar', 'सत्तर': 'sattar', 'इकहत्तर': 'ikhattar', 'बहत्तर': 'bahattar', 'तिहत्तर': 'tihattar', 'चौहत्तर': 'chauhattar', 'पचहत्तर': 'pachattar', 'छिहत्तर': 'chhihattar', 'सतहत्तर': 'satattar', 'अठहत्तर': 'athhattar', 'उनासी': 'unasi', 'उन्यासी': 'unasi', 'अस्सी': 'assi', 'इक्यासी': 'ikyasi', 'बयासी': 'bayasi', 'तिरासी': 'tirasi', 'चौरासी': 'chaurasi', 'पचासी': 'pachasi', 'छियासी': 'chhiyasi', 'सत्तासी': 'sattasi', 'अट्ठासी': 'atthasi', 'नवासी': 'navasi', 'नब्बे': 'nabbe', 'इक्यानवे': 'ikyanve', 'बानवे': 'banve', 'तिरानवे': 'tiranve', 'चौरानवे': 'chauranve', 'पचानवे': 'pachanve', 'छियानवे': 'chhiyanve', 'सत्तानवे': 'sattanve', 'अट्ठानवे': 'atthanve', 'निन्यानवे': 'ninyanve'})
+DEVANAGARI_MAP.update(MARATHI_MAP)                     # Marathi shares the script
 DEV_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 
 
@@ -52,7 +56,10 @@ def hindi_score(text: str) -> float:
 
 
 def detect_language(text: str) -> str:
-    """Return 'hi' (Hindi/Hinglish), 'en' (English) or 'other' (another Indian script)."""
+    """'hi', 'en', 'bn', 'mr', 'ta', 'kn', or 'other' (an Indian script we do not cover yet, e.g. Telugu)."""
+    regional = script_language(text)
+    if regional:
+        return regional
     if OTHER_INDIC.search(text) and not DEVANAGARI.search(text):
         return "other"
     if DEVANAGARI.search(text):
@@ -116,7 +123,7 @@ def convert_number_words(text: str) -> str:
 
 def normalise(text: str) -> str:
     """Full clean-up used before extraction."""
-    t = romanise_devanagari(text)
+    t = romanise_devanagari(romanise_regional(text))
     t = t.replace("₹", " rs ")
     t = re.sub(r"\bat\s*the\s*rate(\s*of)?\b", "@", t, flags=re.I)        # "abc at the rate ybl"
     t = re.sub(r"(\w)\s+@\s+(\w)", r"\1@\2", t)
@@ -124,7 +131,22 @@ def normalise(text: str) -> str:
     t = re.sub(r"(?<=\d) (?=\d{3}\b)", "", t)                               # "49 999" -> 49999
     t = re.sub(r"(\d{1,2})\s*[.:]\s*(\d{2})\s*(?=baje|pe|par|am|pm|\b)", r"\1:\2 ", t)  # 12.40 -> 12:40
     t = convert_number_words(t)
+    t = HOUR_WORD.sub(lambda m: f"{UNITS[m.group(1).lower()]:g} baje", t)       # "do baje" -> "2 baje"
+    t = SHARED_UNIT.sub(_share_unit, t)                                       # "20 nahi 22 hazaar" -> 20000 nahi 22000
     return re.sub(r"\s+", " ", t).strip()
+
+
+HOUR_WORD = re.compile(r"\b(ek|do|teen|tin|char|chaar|paanch|panch|chhe|chhah|saat|aath|nau|das|dus|gyarah|barah|baarah)\s+baje\b", re.I)
+SHARED_UNIT = re.compile(r"(?<![\d:.])(\d{1,3})\s+(nahi|nahin|not|ki jagah|ke badle|ke bajaye|ya|or)\s+(\d{4,9})(?![\d:])", re.I)
+
+
+def _share_unit(m: re.Match) -> str:
+    """'20 nahi 22000': the person said 'hazaar' once for both numbers."""
+    first, second = int(m.group(1)), int(m.group(3))
+    for scale in (100000, 1000):
+        if second % scale == 0 and second // scale < 1000:
+            return f"{first * scale} {m.group(2)} {second}"
+    return m.group(0)
 
 
 def _fuzzy_lookup(text: str, table: dict[str, list[str]], cutoff: float = 0.86) -> list[str]:

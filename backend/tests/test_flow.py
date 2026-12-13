@@ -104,7 +104,9 @@ def test_secrets_are_detected_and_scrubbed():
 def test_language_detection():
     assert detect_language("I paid money to a fraud") == "en"
     assert detect_language("mujhe call aaya aur paise kat gaye") == "hi"
-    assert detect_language("ನನಗೆ ಕರೆ ಬಂತು") == "other"
+    assert detect_language("ನನಗೆ ಕರೆ ಬಂತು") == "kn" and detect_language("আমার টাকা কেটে গেছে") == "bn"
+    assert detect_language("என் பணம் போயிடுச்சு") == "ta" and detect_language("मला फोन आला आणि पैसे गेले") == "mr"
+    assert detect_language("मुझे call aaya") == "hi" and detect_language("నాకు కాల్ వచ్చింది") == "other"   # Telugu: not yet
 
 
 def test_indian_rupee_grouping():
@@ -125,7 +127,7 @@ def test_api_full_flow():
 
 def test_api_handles_noise_other_language_and_secrets():
     assert client.post("/api/analyze", json={"text": "haan hmm"}).json()["status"] == "unclear"
-    assert client.post("/api/analyze", json={"text": "ನನಗೆ ಕರೆ ಬಂತು ಹಣ ಹೋಯಿತು"}).json()["status"] == "other_language"
+    assert client.post("/api/analyze", json={"text": "నాకు కాల్ వచ్చింది డబ్బు పోయింది"}).json()["status"] == "other_language"
     r = client.post("/api/analyze", json={"text": "call aaya, mera OTP 482913 hai, 5000 rupaye kat gaye"}).json()
     assert r["status"] == "sensitive" and "482913" not in r["case"]["narrative"]
 
@@ -590,8 +592,8 @@ def test_chat_rant_and_bare_story_still_reach_questions():
     r = _chat(cid, "paise kat gaye bas")
     assert r["stage"] == "answer"                              # straight to "kitne rupaye gaye?", never stuck
     client.post("/api/chat/reset", json={"chat_id": cid})
-    r = _chat(cid, "நேற்று என் கணக்கில் இருந்து பணம்")
-    assert "Hindi" in r["messages"][0]["text"]
+    r = _chat(cid, "నిన్న నా ఖాతా నుండి డబ్బు")                      # Telugu: not yet, says which languages work
+    assert "Hindi" in r["messages"][0]["text"] and "தமிழ்" in r["messages"][0]["text"]
 
 
 def test_number_reports_resist_fake_reports():
@@ -667,7 +669,7 @@ def _meta_setup(monkeypatch, secret=""):
     async def fake_download(media_id):
         return b"OggS-fake-audio"
 
-    async def fake_stt(audio, mime="audio/ogg"):
+    async def fake_stt(audio, mime="audio/ogg", lang=None):
         return "Kal raat 9 baje SBI se 15,000 kat gaye, KYC ka call tha"
 
     monkeypatch.setenv("META_TOKEN", "test-token")
@@ -792,3 +794,141 @@ def test_whatsapp_live_marks_failed_sends(monkeypatch):
     client.post("/api/whatsapp/meta", json=_meta_payload(msg))
     outs = [i for i in client.get("/api/whatsapp/live", params={"since": seq}).json()["items"] if i["kind"] == "out"]
     assert len(outs) == 1 and outs[0]["delivered"] is False                 # shown once, marked, no flood of retries
+
+
+# ---- Fixing one payment without losing the others; answering 'kitne baje?' with just an hour ---------
+def test_correction_changes_only_that_payment_and_time_asks_by_amount():
+    from app import chat
+    cid = "fix_one_payment"
+    chat.reset(cid)
+    chat.handle(cid, "hi")
+    r = chat.handle(cid, "SBI se call aaya, bola KYC karna hai. Phir 2 baje 25,000 kat gaye, bas 20,000.")
+    assert [(t.amount, t.time) for t in r.case.transactions] == [(25000, "14:00"), (20000, None)]
+    r = chat.handle(cid, "20,000 mein bhi 22,000 the.")                     # no 'nahi': still a swap, not a new list
+    assert [(t.amount, t.time) for t in r.case.transactions] == [(25000, "14:00"), (22000, None)]
+    r = chat.handle(cid, "haan")
+    assert "22,000 rupaye wala payment" in r.messages[-1].text               # says which payment it means
+    r = chat.handle(cid, "do")                                               # a bare 'do' answers 'kitne baje?'
+    assert [(t.amount, t.time) for t in r.case.transactions] == [(25000, "14:00"), (22000, "14:00")]
+
+
+def test_correction_variants():
+    from app.dialogue import apply_correction, bare_hour
+    from app.models import Case, Transaction
+    case = Case(transactions=[Transaction(amount=25000, time="14:00"), Transaction(amount=20000, time="15:00")])
+    pay = lambda c: [(t.amount, t.time) for t in c.transactions]
+    assert pay(apply_correction(case, "20,000 ki jagah 22,000")[0]) == [(25000, "14:00"), (22000, "15:00")]
+    assert pay(apply_correction(case, "22,000 tha, 20,000 nahi")[0]) == [(25000, "14:00"), (22000, "15:00")]
+    assert pay(apply_correction(case, "20,000 nahi, 22,000 tha")[0]) == [(25000, "14:00"), (22000, "15:00")]
+    restated = pay(apply_correction(case, "25,000 aur 22,000 gaye the")[0])  # 'aur': the list is restated
+    assert sorted(a for a, _ in restated) == [22000, 25000]
+    for said, want in [("do", "14:00"), ("2", "14:00"), ("2 baj", "14:00"), ("saadhe teen", "15:30"),
+                       ("dhai baje", "14:30"), ("shaam 5", "17:00"), ("subah 10", "10:00"), ("lagbhag 11 baje", "11:00")]:
+        assert bare_hour(said) == want, said
+    assert bare_hour("pata nahi") is None and bare_hour("25,000") is None
+
+
+# ---- Corrections said any way; a number we can't place is asked about, never added up -------------
+_TWO = "SBI se call aaya, KYC ke naam pe link bheja. 2 baje 25,000 kat gaye, phir 2:10 pe 20,000."
+
+
+def _fix(said: str):
+    from app.dialogue import apply_correction
+    case, changed = apply_correction(extract(_TWO), said)
+    return [(t.amount, t.time) for t in case.transactions], changed, case.pending_fix
+
+
+def test_corrections_said_many_ways():
+    second_22 = [(25000, "14:00"), (22000, "14:10")]
+    for said in ["dusra wala 22,000 tha", "second payment 22,000 tha", "20 nahi 22 hazaar", "bees hazaar nahi baais hazaar",
+                 "बीस हज़ार नहीं बाईस हज़ार था", "the second one was 22000", "20000 ko 22000 kar do",
+                 "nahi, 20,000 wala galat hai, woh 22,000 tha", "20,000 ki jagah 22,000", "20,000 mein bhi 22,000 the"]:
+        assert _fix(said)[0] == second_22, said
+    assert _fix("pehla 24,000 tha")[0] == [(24000, "14:00"), (20000, "14:10")]
+    assert _fix("time galat hai, pehla 1:50 pe tha")[0] == [(25000, "13:50"), (20000, "14:10")]
+    assert _fix("dusra 2:30 baje")[0] == [(25000, "14:00"), (20000, "14:30")]
+    assert _fix("ek hi payment tha, 25,000")[0] == [(25000, "14:00")]
+    assert _fix("25,000 wala nahi hua tha")[0] == [(20000, "14:10")]
+    assert _fix("dusra wala hua hi nahi")[0] == [(25000, "14:00")]
+    assert _fix("ek aur payment tha 5,000 ka")[0][-1] == (5000, None)        # said 'ek aur': added
+
+
+def test_unplaced_number_is_asked_about_not_added():
+    payments, changed, pending = _fix("22,000 tha")
+    assert payments == [(25000, "14:00"), (20000, "14:10")] and not changed and pending == {"amount": 22000, "time": None}
+    payments, changed, pending = _fix("1:50 tha")
+    assert not changed and pending == {"amount": None, "time": "13:50"}
+    # the web app: the question comes back, then 'dusra' answers it
+    case = extract(_TWO).model_dump()
+    r = client.post("/api/correct", json={"case": case, "text": "22,000 tha"}).json()
+    assert "kis payment ki jagah" in r["reply"] and len(r["case"]["transactions"]) == 2
+    r = client.post("/api/correct", json={"case": r["case"], "text": "dusra"}).json()
+    assert [(t["amount"], t["time"]) for t in r["case"]["transactions"]] == [(25000, "14:00"), (22000, "14:10")]
+    r = client.post("/api/correct", json={"case": case, "text": "22,000 tha"}).json()
+    r = client.post("/api/correct", json={"case": r["case"], "text": "Alag payment hai"}).json()
+    assert [t["amount"] for t in r["case"]["transactions"]] == [25000, 20000, 22000]
+
+
+def test_fix_in_the_middle_of_a_question():
+    from app import chat
+    cid = "fix_mid_question"
+    chat.reset(cid)
+    chat.handle(cid, "hi")
+    chat.handle(cid, "SBI se call aaya, KYC ke naam pe link bheja. 25,000 kat gaye, phir 20,000.")
+    chat.handle(cid, "haan")                                                   # asks the time of the 25,000
+    r = chat.handle(cid, "dusra 22,000 tha")
+    assert [t.amount for t in r.case.transactions] == [25000, 22000] and "badal diya" in r.messages[0].text
+    r = chat.handle(cid, "18,000 wala 2 baje")                                 # unknown amount: asked, not added
+    assert "kis payment ki jagah" in r.messages[-1].text and len(r.case.transactions) == 2
+    r = chat.handle(cid, "ek aur payment tha")                                 # 'naya'/'ek aur' does not restart the chat
+    assert r.case is not None and len(r.case.transactions) == 3
+
+
+def test_ai_fallback_cannot_invent_numbers(monkeypatch):
+    from app import dialogue, llm
+    monkeypatch.setattr(dialogue, "llm_configured", lambda: True)
+    monkeypatch.setattr(llm, "understand_fix", lambda payments, said: [{"op": "set_amount", "payment": 2, "amount": 22000}])
+    said = "arre woh jo baad mein gaya, uska figure baais hazaar sahi hai"     # rules alone: not understood
+    assert _fix(said)[0] == [(25000, "14:00"), (22000, "14:10")]
+    monkeypatch.setattr(llm, "understand_fix", lambda payments, said: [{"op": "set_amount", "payment": 2, "amount": 99999}])
+    assert _fix("arre woh jo baad mein gaya, galat hai")[0] == [(25000, "14:00"), (20000, "14:10")]  # 99999 never said
+    monkeypatch.setattr(llm, "understand_fix", lambda payments, said: [{"op": "add", "amount": 22000}])
+    assert len(_fix("uska figure baais hazaar")[0]) == 2                    # no 'ek aur': no new payment
+
+
+
+# ---- Regional languages: Bengali, Marathi, Tamil, Kannada, in and out ---------------------------------
+def test_regional_languages_whole_complaint():
+    from app import chat
+    runs = {
+        "bn": (["বাংলা", "SBI থেকে কল এল, KYC-র নামে লিংক পাঠাল। দুপুর ২টায় ২৫,০০০ টাকা কেটে গেছে।", "হ্যাঁ",
+                "জানি না", "SMS নেই", "হ্যাঁ"], "আপনার অভিযোগ তৈরি", "আর্থিক সাইবার প্রতারণার"),
+        "mr": (["मला SBI मधून फोन आला, KYC च्या नावाने लिंक पाठवली. दुपारी 2 वाजता 25,000 रुपये कापले गेले.", "होय",
+                "माहित नाही", "SMS नाही", "होय"], "तुमची तक्रार तयार आहे", "सायबर फसवणुकीची तक्रार"),
+        "ta": (["தமிழ்", "SBI வங்கியிலிருந்து கால் வந்தது, KYC லிங்க் அனுப்பினார்கள். மதியம் 2 மணிக்கு 25,000 ரூபாய் போயிடுச்சு.",
+                "ஆமாம்", "தெரியாது", "SMS இல்லை", "ஆமாம்"], "உங்கள் புகார் தயார்", "சைபர் மோசடியைப் புகார்"),
+        "kn": (["ಎಸ್‌ಬಿಐ ಇಂದ ಕರೆ ಬಂತು, KYC ಲಿಂಕ್ ಕಳಿಸಿದರು. ಮಧ್ಯಾಹ್ನ 2 ಗಂಟೆಗೆ 25,000 ರೂಪಾಯಿ ಹೋಯಿತು.", "ಹೌದು", "ಗೊತ್ತಿಲ್ಲ",
+                "SMS ಇಲ್ಲ", "ಹೌದು"], "ನಿಮ್ಮ ದೂರು ಸಿದ್ಧವಾಗಿದೆ", "ಸೈಬರ್ ವಂಚನೆಯ"),
+    }
+    for lang, (msgs, ready, script) in runs.items():
+        cid = "regional-" + lang
+        chat.reset(cid)
+        chat.handle(cid, "hi")
+        texts = ""
+        for m in msgs:
+            r = chat.handle(cid, m)
+            texts += " ".join(x.text for x in r.messages)
+        assert r.stage == "done" and r.lang == lang, lang
+        assert [(t.amount, t.time) for t in r.case.transactions] == [(25000, "14:00")], lang
+        assert ready in texts and script in texts, lang                    # pack and 1930 script in their language
+        assert "I am reporting a fake KYC fraud" in texts                   # the portal text stays in English
+
+
+def test_regional_numbers_and_corrections():
+    from app.dialogue import apply_correction
+    for said in ["দ্বিতীয়টা বাইশ হাজার ছিল", "दुसरे 22,000 होते", "இரண்டாவது இருபத்திரண்டாயிரம்", "ಎರಡನೇದು ಇಪ್ಪತ್ತೆರಡು ಸಾವಿರ"]:
+        case = extract("SBI se call aaya. 2 baje 25,000 kat gaye, phir 2:10 pe 20,000.")
+        fixed, changed = apply_correction(case, said)
+        assert changed and [t.amount for t in fixed.transactions] == [25000, 22000], said
+    assert normalise("দুপুর ২টায় ২৫ হাজার টাকা") == "dopahar 2 baje 25000 rupaye"
+    assert normalise("do baje") == "2 baje"                                 # also helps Hindi

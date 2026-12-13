@@ -13,6 +13,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 from . import normalize as nz
+from .i18n import pick
 
 
 def _rx(*words: str) -> re.Pattern:
@@ -177,7 +178,7 @@ def check(text: str, lang: Optional[str] = None) -> Verdict:
     else:
         level = "unknown"
 
-    reasons = [p.reason[lang] for p in sorted(found, key=lambda p: -p.weight)][:2]
+    reasons = [pick(p.reason, lang) for p in sorted(found, key=lambda p: -p.weight)][:2]
     if level != "unknown" and pressure and len(reasons) < 2:
         reasons.append("Jaldi karne ka dabav ya 'kisi ko mat batana' kehna thagi ki nishani hai." if lang == "hi"
                        else "Pressure to act fast, or to keep it secret, is a sign of fraud.")
@@ -185,8 +186,8 @@ def check(text: str, lang: Optional[str] = None) -> Verdict:
         reasons.insert(0, "Anjaan vyakti paise bhejne ko keh raha hai." if lang == "hi" else "A stranger is asking you to send money.")
 
     gone = money_gone(text)
-    v = Verdict(level=level, title=TITLES[level][lang], reasons=reasons, action=ACTIONS[level][lang],
+    v = Verdict(level=level, title=pick(TITLES[level], lang), reasons=reasons, action=pick(ACTIONS[level], lang),
                 patterns=[p.key for p in found], money_gone=gone, language=lang)
     # money already gone: no point saying "hang up", go straight to what to do now
-    v.reply = " ".join([v.title, *v.reasons] + ([GONE[lang]] if gone else [v.action]))
+    v.reply = " ".join([v.title, *v.reasons] + ([pick(GONE, lang)] if gone else [v.action]))
     return v

@@ -57,21 +57,22 @@ def _to_wav16k(audio: bytes) -> bytes | None:
         return None
 
 
-async def _wispr(audio: bytes) -> str | None:
+async def _wispr(audio: bytes, lang: str | None = None) -> str | None:
     if not stt_wispr.wispr_configured():
         return None
     wav = _to_wav16k(audio)
     if not wav:
         return None
-    result = await stt_wispr.transcribe(base64.b64encode(wav).decode())
+    # Bengali and Tamil cannot be told apart from speech alone: name the chat's language when it is a regional one
+    result = await stt_wispr.transcribe(base64.b64encode(wav).decode(), lang if lang in ("bn", "mr", "ta", "kn") else None)
     return (result.get("text") or "").strip() or None if result.get("ok") else None
 
 
-async def transcribe(audio: bytes, mime: str = "audio/ogg") -> str | None:
+async def transcribe(audio: bytes, mime: str = "audio/ogg", lang: str | None = None) -> str | None:
     """Text of a voice note, or None when no speech service is set up or it failed."""
     if not audio:
         return None
     # Wispr Flow first when its API key is set (it is the product's voice layer); Sarvam is the backup.
     if stt_wispr.wispr_configured():
-        return await _wispr(audio) or await _sarvam(audio, mime)
+        return await _wispr(audio, lang) or await _sarvam(audio, mime)
     return await _sarvam(audio, mime)

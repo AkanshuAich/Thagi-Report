@@ -288,8 +288,15 @@ fails, the person is told to file on 1930 and the portal themselves.
 
 The backend uses its own **rule-based extractor** (`backend/app/extractor.py`). It needs no API key and never
 invents numbers. It finds the fraud type, every payment and its time, the bank, the UPI app and the fraudster's
-phone, UPI ID, links and apps. An optional LLM (`LLM_API_KEY`, any OpenAI-compatible endpoint) can only improve the
-fraud-type label. Amounts and IDs always come from rules plus the person's confirmation.
+phone, UPI ID, links and apps. An optional LLM (`LLM_API_KEY`, any OpenAI-compatible endpoint) can improve the
+fraud-type label and read corrections the rules miss. Amounts and IDs always come from rules plus the person's confirmation.
+
+**Corrections, said any way.** "dusra wala 22,000 tha", "the second one was 22000", "bees hazaar nahi baais hazaar",
+"बीस हज़ार नहीं बाईस हज़ार", "pehla 1:50 pe tha", "25,000 wala nahi hua tha", "ek hi payment tha" and corrections said
+in the middle of another question are all understood by the rules. A number that could belong to more than one payment
+is never added up: the bot asks "22,000 kis payment ki jagah hai?" with tap buttons, and adds a new payment only when
+the person says so ("ek aur", "alag payment"). With `LLM_API_KEY` set, sentences the rules still miss go to the model,
+which may only propose edits using numbers and times the person actually said; the person confirms the new read-back.
 
 ---
 

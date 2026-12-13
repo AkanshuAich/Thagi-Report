@@ -118,6 +118,21 @@ export const UI = {
     fields: { type: "Fraud", channel: "Kaise aaya", bank: "Bank", payments: "Payments", fraudster: "Fraudster", pretended: "Bana tha" },
     unknown: "pata nahi",
     sound: ["Awaaz chalu", "Awaaz band"],
+    home: {
+      lead: "Cyber ya UPI fraud hua? Ghabraiye mat. Jo hua, apni bhasha mein boliye. Do minute mein 1930, cybercrime.gov.in aur bank ke liye poori complaint taiyaar.",
+      start: "Complaint shuru karein",
+      resume: "Apni complaint jaari rakhein",
+      call: "📞 1930 par call",
+      pick: "Bhasha chuniye:",
+      capsTitle: "Thagi Report kya karta hai",
+      caps: [
+        ["🎙", "Apni bhasha mein boliye", "Hindi, English, বাংলা, मराठी, தமிழ், ಕನ್ನಡ. Form nahi bharna, bas boliye."],
+        ["📄", "Poori complaint, turant", "1930 ka call script, cybercrime.gov.in ka text, bank ko freeze email aur checklist."],
+        ["💬", "WhatsApp aur keypad phone", "Smartphone ho ya keypad phone: WhatsApp par likhiye ya missed call dijiye."],
+        ["🔒", "Galti nahi, dhokha nahi", "Har rakam aapko padh kar sunate hain. Hum kabhi OTP ya PIN nahi maangte."],
+      ],
+      trust: "Victim se kabhi paisa nahi liya jaata. Complaint aap apne naam se jama karte hain.",
+    },
     engineLine: "",
   },
   en: {
@@ -237,9 +252,69 @@ export const UI = {
     fields: { type: "Fraud", channel: "Came through", bank: "Bank", payments: "Payments", fraudster: "Fraudster", pretended: "Pretended to be" },
     unknown: "not known",
     sound: ["Sound on", "Sound off"],
+    home: {
+      lead: "Lost money to a cyber or UPI fraud? Don't panic. Say what happened in your own language. In two minutes you have a complete complaint for 1930, cybercrime.gov.in and your bank.",
+      start: "Start a complaint",
+      resume: "Continue your complaint",
+      call: "📞 Call 1930",
+      pick: "Pick a language:",
+      capsTitle: "What Thagi Report does",
+      caps: [
+        ["🎙", "Speak in your language", "Hindi, English, বাংলা, मराठी, தமிழ், ಕನ್ನಡ. No forms to fill, just speak."],
+        ["📄", "A complete complaint, fast", "The 1930 call script, the cybercrime.gov.in text, a freeze email for your bank and a checklist."],
+        ["💬", "WhatsApp and keypad phones", "Smartphone or keypad phone: write on WhatsApp or give a missed call."],
+        ["🔒", "No mistakes, no tricks", "Every amount is read back to you. We never ask for an OTP or PIN."],
+      ],
+      trust: "Victims never pay. You file the complaint in your own name.",
+    },
     engineLine: "",
   },
 };
+
+// Bengali, Marathi, Tamil, Kannada. The conversation itself (questions, read-back, the 1930 script) comes from the
+// server in that language. On the screen, the lines people see first are translated here; the rest of the labels
+// use Hindi for Marathi (same script) and English for the others, until they are translated too.
+const REGIONAL = {
+  bn: { base: "en", tagline: "কথা বলে সাইবার প্রতারণার অভিযোগ করুন", urgentTitle: "এইমাত্র টাকা গেছে?",
+    urgentBody: "আগে 1930-এ ফোন করুন। অভিযোগ আমরা আপনার সাথে তৈরি করব।", call1930: "1930-এ ফোন করুন",
+    steps: ["বলুন", "যাচাই", "বাকি তথ্য", "অভিযোগ"],
+    welcome: "ভয় পাবেন না। কী হয়েছে নিজের ভাষায় বলুন। অভিযোগ আমরা তৈরি করব।",
+    sealIdle: "এখানে চাপুন আর বলুন", sealReady: "শুনছি। বলুন…", sealGot: "পেয়েছি। বুঝছি…", send: "পাঠান",
+    checkTitle: "এটা কি ঠিক?", yes: "হ্যাঁ, ঠিক", no: "কিছু ভুল আছে", readyTitle: "আপনার অভিযোগ তৈরি", newCase: "নতুন অভিযোগ",
+    sayYesNo: "'হ্যাঁ' বা 'না' বলুন, অথবা বোতাম চাপুন।", fixHint: "কী বদলাতে হবে বলুন, যেমন 'দ্বিতীয়টা ২২,০০০ ছিল'।" },
+  mr: { base: "hi", tagline: "बोलून सायबर फसवणुकीची तक्रार करा", urgentTitle: "आत्ताच पैसे गेले?",
+    urgentBody: "आधी 1930 ला फोन करा. तक्रार आम्ही तुमच्यासोबत तयार करू.", call1930: "1930 ला फोन करा",
+    steps: ["सांगा", "तपासा", "उरलेली माहिती", "तक्रार"],
+    welcome: "घाबरू नका. काय झाले ते तुमच्या भाषेत सांगा. तक्रार आम्ही तयार करू.",
+    sealIdle: "इथे दाबा आणि बोला", sealReady: "ऐकत आहोत. बोला…", sealGot: "मिळाले. समजून घेत आहोत…", send: "पाठवा",
+    checkTitle: "हे बरोबर आहे का?", yes: "हो, बरोबर", no: "काहीतरी चूक आहे", readyTitle: "तुमची तक्रार तयार आहे",
+    newCase: "नवीन तक्रार", sayYesNo: "'हो' किंवा 'नाही' म्हणा, किंवा बटण दाबा.",
+    fixHint: "काय बदलायचे ते सांगा, जसे 'दुसरे 22,000 होते'." },
+  ta: { base: "en", tagline: "பேசியே சைபர் மோசடியைப் புகார் செய்யுங்கள்", urgentTitle: "இப்போதுதான் பணம் போனதா?",
+    urgentBody: "முதலில் 1930 க்கு அழையுங்கள். புகாரை உங்களுடன் சேர்ந்து தயாரிப்போம்.", call1930: "1930 க்கு அழையுங்கள்",
+    steps: ["சொல்லுங்கள்", "சரிபார்", "மீதி விவரம்", "புகார்"],
+    welcome: "பயப்படாதீர்கள். என்ன நடந்தது என்று உங்கள் மொழியில் சொல்லுங்கள். புகாரை நாங்கள் தயாரிப்போம்.",
+    sealIdle: "இங்கே தட்டிப் பேசுங்கள்", sealReady: "கேட்கிறோம். சொல்லுங்கள்…", sealGot: "கிடைத்தது. புரிந்துகொள்கிறோம்…",
+    send: "அனுப்பு", checkTitle: "இது சரியா?", yes: "ஆமாம், சரி", no: "ஏதோ தவறு", readyTitle: "உங்கள் புகார் தயார்",
+    newCase: "புதிய புகார்", sayYesNo: "'ஆமாம்' அல்லது 'இல்லை' என்று சொல்லுங்கள், அல்லது பட்டனை அழுத்துங்கள்.",
+    fixHint: "எதை மாற்ற வேண்டும் என்று சொல்லுங்கள், உதா: 'இரண்டாவது 22,000'." },
+  kn: { base: "en", tagline: "ಮಾತನಾಡಿಯೇ ಸೈಬರ್ ವಂಚನೆ ದೂರು ನೀಡಿ", urgentTitle: "ಈಗಷ್ಟೇ ಹಣ ಹೋಯಿತೇ?",
+    urgentBody: "ಮೊದಲು 1930 ಗೆ ಕರೆ ಮಾಡಿ. ದೂರನ್ನು ನಿಮ್ಮೊಂದಿಗೆ ಸಿದ್ಧಪಡಿಸುತ್ತೇವೆ.", call1930: "1930 ಗೆ ಕರೆ ಮಾಡಿ",
+    steps: ["ಹೇಳಿ", "ಪರಿಶೀಲಿಸಿ", "ಉಳಿದ ವಿವರ", "ದೂರು"],
+    welcome: "ಗಾಬರಿಯಾಗಬೇಡಿ. ಏನಾಯಿತು ಎಂದು ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಹೇಳಿ. ದೂರನ್ನು ನಾವು ಸಿದ್ಧಪಡಿಸುತ್ತೇವೆ.",
+    sealIdle: "ಇಲ್ಲಿ ಒತ್ತಿ ಮಾತನಾಡಿ", sealReady: "ಕೇಳುತ್ತಿದ್ದೇವೆ. ಹೇಳಿ…", sealGot: "ಸಿಕ್ಕಿತು. ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತಿದ್ದೇವೆ…",
+    send: "ಕಳುಹಿಸಿ", checkTitle: "ಇದು ಸರಿಯೇ?", yes: "ಹೌದು, ಸರಿ", no: "ಏನೋ ತಪ್ಪಿದೆ", readyTitle: "ನಿಮ್ಮ ದೂರು ಸಿದ್ಧವಾಗಿದೆ",
+    newCase: "ಹೊಸ ದೂರು", sayYesNo: "'ಹೌದು' ಅಥವಾ 'ಇಲ್ಲ' ಎನ್ನಿ, ಅಥವಾ ಬಟನ್ ಒತ್ತಿ.",
+    fixHint: "ಏನು ಬದಲಾಯಿಸಬೇಕು ಹೇಳಿ, ಉದಾ: 'ಎರಡನೇದು 22,000'." },
+};
+for (const [code, { base, ...own }] of Object.entries(REGIONAL)) UI[code] = { ...UI[base], ...own };
+
+// the languages a person can pick, written in their own script
+export const LANGUAGES = [
+  ["hi", "हिंदी / Hinglish"], ["en", "English"], ["bn", "বাংলা"], ["mr", "मराठी"], ["ta", "தமிழ்"], ["kn", "ಕನ್ನಡ"],
+];
+// the browser voice and mic for each language
+export const SPEECH = { hi: "hi-IN", en: "en-IN", bn: "bn-IN", mr: "mr-IN", ta: "ta-IN", kn: "kn-IN" };
 
 
 export const FRAUD_NAMES = {

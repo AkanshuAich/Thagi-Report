@@ -19,12 +19,13 @@ from fastapi.staticfiles import StaticFiles
 from . import channels, chat, db
 from . import number_reports
 from . import live, whatsapp_meta
-from .dialogue import apply_answer, apply_correction, check_sms, explain_no_change, intent, next_question, summary, t
+from .dialogue import (apply_answer, apply_correction, check_sms, explain_no_change, intent, next_question, summary, t,
+                       which_payment)
 from .extractor import extract
 from .llm import classify_fraud, llm_configured
 from .models import (Case, AnalyzeRequest, AnalyzeResponse, AnswerRequest, ComplaintRequest, CorrectRequest,
                      IntentRequest, SmsRequest, TranscribeRequest)
-from .normalize import detect_language, hindi_score, word_count
+from .normalize import detect_language, hindi_score, normalise, word_count
 from .outputs import build_pack
 from .portal import intake_payload, portal_steps
 from .scam_check import check as scam_check
@@ -80,7 +81,10 @@ async def api_transcribe(req: TranscribeRequest):
 async def analyze(req: AnalyzeRequest):
     text = req.text.strip()
     lang_detected = detect_language(text)
-    lang = req.case.language if req.case else ("en" if lang_detected == "en" else "hi")
+    if lang_detected in ("bn", "mr", "ta", "kn"):
+        lang = lang_detected                                   # spoken in a regional language: answer in it
+    else:
+        lang = req.case.language if req.case else ("en" if lang_detected == "en" else "hi")
     warnings: list[str] = []
 
     if lang_detected == "other":
@@ -92,14 +96,18 @@ async def analyze(req: AnalyzeRequest):
         text = scrub(text)
         warnings.append("sensitive_removed")
 
-    low = text.lower()
-    if word_count(text) < 5 or not any(s in low for s in FRAUD_SIGNALS) and not any(ch.isdigit() for ch in text):
+    low = normalise(text).lower()                             # Bengali, Tamil...: their fraud words become ours
+    if word_count(text) < 5 or not any(s in low for s in FRAUD_SIGNALS) and not any(ch.isdigit() for ch in low):
         case = req.case or extract("")
         case.language = lang
         return _respond(case, lang, warnings, status="unclear", reply_key="unclear")
 
     case = extract(text, req.case)
-    if req.case is None and req.ui_lang:
+    if lang_detected in ("bn", "mr", "ta", "kn"):
+        case.language = lang_detected                         # they spoke Bengali, Marathi, Tamil or Kannada
+    elif req.case is None and req.ui_lang in ("bn", "mr", "ta", "kn"):
+        case.language = req.ui_lang                           # they picked that language on screen
+    elif req.case is None and req.ui_lang:
         # follow the button they chose unless the story is clearly in the other language
         score = hindi_score(text)
         case.language = "hi" if score >= 0.2 else ("en" if score < 0.06 else req.ui_lang)
@@ -133,6 +141,10 @@ def correct(req: CorrectRequest):
         return _respond(req.case, req.case.language, ["sensitive_removed"], status="sensitive", reply_key="sensitive")
     case, changed = apply_correction(req.case, req.text)
     lang = case.language
+    if not changed and case.pending_fix:                 # a number that fits more than one payment: ask which
+        resp = _respond(case, lang, status="unclear")
+        resp.reply = which_payment(case)[0]
+        return resp
     if not changed:
         reason, values = explain_no_change(req.case, req.text)
         if reason == "not_understood_fix":
@@ -152,6 +164,14 @@ def answer(req: AnswerRequest):
         return _respond(req.case, req.case.language, ["sensitive_removed"], status="sensitive", reply_key="sensitive")
     case, error = apply_answer(req.case, req.field, req.text)
     case.confirmed = True
+    if error == "which_payment":
+        resp = _respond(case, case.language, status="unclear")
+        resp.reply = which_payment(case)[0]
+        return resp
+    if error == "corrected":                             # they fixed a payment instead of answering: say so, carry on
+        resp = _respond(case, case.language)
+        resp.reply = t("fixed", case.language) + " " + summary(case) + " " + resp.reply
+        return resp
     if error:
         # "theek hai, paste karta hoon" is not a mistake, so it is not counted as one
         return _respond(case, case.language, status="ok" if error == "sms_how" else "unclear", reply_key=error)
@@ -226,7 +246,7 @@ def sms_confirm(req: ConfirmSmsRequest):
     case = apply_choices(req.case, req.choices)
     case.confirmed = True
     resp = _respond(case, case.language)
-    added = "Jud gaya." if case.language == "hi" else "Added."
+    added = {"hi": "Jud gaya.", "bn": "যোগ হয়েছে।", "mr": "जोडले.", "ta": "சேர்க்கப்பட்டது.", "kn": "ಸೇರಿಸಲಾಗಿದೆ."}.get(case.language, "Added.")
     resp.reply = f"{added} {resp.reply}"
     return resp
 

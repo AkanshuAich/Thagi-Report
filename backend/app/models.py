@@ -5,7 +5,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-Lang = Literal["hi", "en"]
+Lang = Literal["hi", "en", "bn", "mr", "ta", "kn"]
 
 
 class Transaction(BaseModel):
@@ -36,6 +36,8 @@ class Case(BaseModel):
     language: Lang = "hi"
     confirmed: bool = False
     skipped_fields: List[str] = Field(default_factory=list)
+    # a number or time the person said that could belong to more than one payment: we ask which, never guess
+    pending_fix: Optional[dict] = None
 
 
 class Question(BaseModel):

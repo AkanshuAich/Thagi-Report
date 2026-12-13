@@ -24,6 +24,7 @@ import httpx
 from pydantic import BaseModel
 
 from . import chat, live, stt
+from .i18n import STRINGS, pick
 
 log = logging.getLogger("thagi.whatsapp")
 
@@ -147,7 +148,7 @@ def build_payloads(to: str, text: str, buttons: List[str], lang: str = "hi") -> 
     body = text
     if len(text) > MAX_BUTTON_BODY:                   # long text first, then a short line that carries the buttons
         out.append({**base, "type": "text", "text": {"body": _clip(text, MAX_TEXT), "preview_url": True}})
-        body = "Chuniye 👇" if lang == "hi" else "Choose 👇"
+        body = pick(TEXT["choose"], lang)
     action = {"buttons": [{"type": "reply", "reply": {"id": _clip(b, 256), "title": _clip(b, MAX_TITLE)}}
                           for b in buttons[:MAX_BUTTONS]]}
     out.append({**base, "type": "interactive",
@@ -192,7 +193,12 @@ TEXT = {
     "only_text": {"hi": "Abhi hum likha hua message ya voice note samajh sakte hain. Photo ki jagah, jo hua woh likh ya bol dijiye.",
                   "en": "For now we understand text and voice notes. Instead of a photo, please type or say what happened."},
     "heard": {"hi": "🎙 Humne suna: “{text}”", "en": "🎙 We heard: “{text}”"},
+    "choose": {"hi": "Chuniye 👇", "en": "Choose 👇"},
 }
+for _lang, _table in STRINGS.items():                       # Bengali, Marathi, Tamil, Kannada (app/i18n.py)
+    for _key, _text in _table.items():
+        if _key.startswith("W.") and _key[2:] in TEXT:
+            TEXT[_key[2:]][_lang] = _text
 
 
 async def handle(item: Inbound) -> None:
@@ -231,16 +237,16 @@ async def handle(item: Inbound) -> None:
             audio = await download(item.media_id)
         except httpx.HTTPError:
             audio = b""
-        text = await stt.transcribe(audio, item.mime) if audio else None
+        text = await stt.transcribe(audio, item.mime, lang) if audio else None
         note("voice_note", transcribed=bool(text), seconds_of_audio=None)
         live.user_message(item.wa_id, text or "🎤 Voice note", via="voice")
         if not text:
-            await reply_line(TEXT["no_voice"][lang])
+            await reply_line(pick(TEXT["no_voice"], lang))
             return
-        await reply_line(TEXT["heard"][lang].format(text=_clip(text, 300)))
+        await reply_line(pick(TEXT["heard"], lang).format(text=_clip(text, 300)))
     elif item.kind == "other":
         live.user_message(item.wa_id, "📎 Photo or file", via="other")
-        await reply_line(TEXT["only_text"][lang])
+        await reply_line(pick(TEXT["only_text"], lang))
         return
     else:
         live.user_message(item.wa_id, text, via="forwarded" if item.forwarded else item.kind)

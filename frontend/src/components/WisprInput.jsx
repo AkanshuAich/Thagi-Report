@@ -91,7 +91,7 @@ export default function WisprInput({ ui, lang, mode, wisprApi, onSubmit, busy, o
       const audio = await m?.stop();
       if (!audio) return;
       try {
-        const r = await api.transcribe(audio, lang === "en" ? "en" : "hi");
+        const r = await api.transcribe(audio, lang);
         if (r.ok && r.text) submit(r.text, "wispr_api");
         else onStatus?.(r.message);
       } catch (e) {

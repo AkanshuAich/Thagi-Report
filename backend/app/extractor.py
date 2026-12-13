@@ -112,6 +112,11 @@ def find_times(text: str) -> list[tuple[int, str]]:
     return fixed
 
 
+def _language_of(text: str) -> str:
+    found = nz.detect_language(text)
+    return found if found in ("en", "bn", "mr", "ta", "kn") else "hi"
+
+
 def find_date(low: str) -> Optional[str]:
     today = date.today()
     if re.search(r"\b(aaj|today|abhi)\b", low):
@@ -251,7 +256,7 @@ def extract(text: str, previous: Optional[Case] = None) -> Case:
             claimed_identity=detect_identity(low, banks),
         ),
         narrative=text.strip(),
-        language="en" if nz.detect_language(text) == "en" else "hi",
+        language=_language_of(text),
     )
     return merge(previous, case) if previous else case
 

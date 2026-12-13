@@ -21,9 +21,10 @@ from zoneinfo import ZoneInfo
 from . import db
 from . import normalize as nz
 from . import number_reports as nr
-from .dialogue import (apply_answer, apply_correction, explain_no_change, fmt_time, intent, is_decline, missing_fields,
+from .dialogue import (apply_answer, apply_correction, explain_no_change, which_payment, fmt_time, intent, is_decline, missing_fields,
                        next_question, rupees, summary, t)
 from .extractor import extract
+from .i18n import LANGUAGE_LINE, LANGS, NAMES, PHRASE, STEPS, STRINGS, local_time, pick, switch_to
 from .models import Case
 from .outputs import _bank_call_line, build_pack
 from .safety import find_secrets, scrub
@@ -52,7 +53,7 @@ def _w(*words: str) -> re.Pattern:
 
 
 GREET = _w(r"hi", r"hii+", r"hello", r"helo", r"namaste", r"namaskar", r"start", r"menu", r"hey")
-NEW_CASE = _w(r"nayi complaint", r"naya complaint", r"new complaint", r"nayi", r"naya", r"restart", r"shuru se")
+NEW_CASE = _w(r"nayi complaint", r"naya complaint", r"new complaint", r"^\W*(?:nayi|naya|new)\W*$", r"restart", r"shuru se")  # a bare "naya" only when it is the whole message: "ek naya payment tha" is a correction
 WANT_CHECK = _w(r"1", r"pehla", r"pehla wala", r"pehle wala", r"first", r"first one", r"option 1", r"check", r"jaanch", r"jaanchna", r"kya yeh thagi", r"kya ye thagi", r"thagi hai kya", r"scam hai kya",
                 r"is this a scam", r"is it a scam", r"abhi call", r"call chal")
 WANT_REPORT = _w(r"2", r"doosra", r"dusra", r"doosra wala", r"dusra wala", r"second", r"option 2", r"complaint", r"report", r"shikayat", r"paise chale gaye", r"paise gaye", r"thagi ho gayi",
@@ -151,7 +152,13 @@ TEXT = {
 
 
 def _t(key: str, lang: str, **kw) -> str:
-    return TEXT[key][lang].format(**kw)
+    return pick(TEXT[key], lang).format(**kw)
+
+
+for _lang, _table in STRINGS.items():                       # Bengali, Marathi, Tamil, Kannada (app/i18n.py)
+    for _key, _text in _table.items():
+        if _key.startswith("C.") and _key[2:] in TEXT:
+            TEXT[_key[2:]][_lang] = _text
 
 
 def _lang_of(text: str, fallback: str = "hi") -> str:
@@ -165,11 +172,17 @@ def _amount_label(case: Case) -> str:
     pending = next((x for x in case.transactions if x.amount and not x.utr), None)
     if not pending:
         return ""
+    if case.language in PHRASE:
+        return PHRASE[case.language]["amt"].format(a=rupees(pending.amount))
     return f"{rupees(pending.amount)} rupaye" if case.language == "hi" else f"₹{rupees(pending.amount)}"
 
 
 def _has_detail(text: str) -> bool:
-    return bool(re.search(r"\d|@", text)) or bool(nz.find_banks(text))
+    """More than a plain yes/no: a number (also 'bees hazaar', 'बाईस'), a payment named by place, a removal, a bank."""
+    clean = nz.normalise(text)
+    return (bool(re.search(r"\d|@", clean)) or bool(nz.find_banks(text))
+            or bool(re.search(r"\b(pehl[aei]|pahl[aei]|dusr[aei]|doosr[aei]|teesr[aei]|first|second|third|last|aakhr[iy]|"
+                              r"hua hi nahi|nahi hua|nahi hui|nahi hue|ek hi|sirf ek|alag|ek aur|aur ek)\b", clean.lower())))
 
 
 STEPS_HI = [
@@ -184,6 +197,8 @@ STEPS_HI = [
 
 
 def _steps(pack: dict, lang: str, case: Optional[Case] = None) -> list[str]:
+    if lang in STEPS:
+        return list(STEPS[lang])
     if lang != "hi":
         return pack.get("checklist", [])
     steps = list(STEPS_HI)
@@ -211,6 +226,8 @@ def _mask(number: str) -> str:
 
 def readback_line(case: Case) -> str:
     """The numbers that go into the complaint, said back in a way that is easy to hear."""
+    if case.language in PHRASE:
+        return _readback_regional(case, PHRASE[case.language])
     hi = case.language == "hi"
     bits = []
     for x in [x for x in case.transactions if x.amount]:
@@ -230,6 +247,27 @@ def readback_line(case: Case) -> str:
     if f.upi_ids:
         bits.append((f"fraudster ka UPI {f.upi_ids[0]}" if hi else f"fraudster UPI {f.upi_ids[0]}"))
     return "; ".join(bits) + "."
+
+
+def _readback_regional(case: Case, p: dict) -> str:
+    bits = []
+    for x in [x for x in case.transactions if x.amount]:
+        b = p["amt"].format(a=rupees(x.amount))
+        if x.time:
+            b += f", {local_time(x.time, case.language)}"
+        if x.utr:
+            b += ", " + p["utr_end"].format(d=" ".join(x.utr[-4:]))
+        bits.append(b)
+    if not bits:
+        bits.append(p["no_amount"])
+    if case.victim_bank:
+        bits.append(p["account"].format(bank=case.victim_bank))
+    f = case.fraudster
+    if f.phones:
+        bits.append(p["f_phone"].format(x=f.phones[0]).rstrip("।."))
+    if f.upi_ids:
+        bits.append(p["f_upi"].format(x=f.upi_ids[0]).rstrip("।."))
+    return "; ".join(bits) + p.get("end", ".")
 
 
 class Chat:
@@ -276,20 +314,50 @@ class Chat:
 
     def menu(self) -> None:
         self.stage = "menu"
-        self.say(_t("hello", self.lang) + "\n\n" + _t("safety", self.lang),
+        self.say(_t("hello", self.lang) + "\n\n" + _t("safety", self.lang) + "\n\n" + LANGUAGE_LINE,
                  buttons=[_t("btn_check", self.lang), _t("btn_report", self.lang)])
+
+    def switch_language(self, code: str) -> None:
+        """'বাংলা', 'tamil', 'मराठी'...: carry on in that language, from where they were."""
+        self.lang = code
+        self.note(f"Language switched to {code}.")
+        if self.case:
+            self.case.language = code
+        self.say(f"✅ {NAMES[code]}")
+        if self.case and self.stage in ("confirm", "readback"):
+            self.say(summary(self.case))
+            self.say(_t("confirm", self.lang), buttons=[_t("btn_yes", self.lang)])
+        elif self.case and self.stage in ("answer", "sms"):
+            self.proceed()
+        elif self.stage == "story":
+            self.say(_t("ask_story", self.lang))
+        else:
+            self.menu()
 
     # ---- entry ---------------------------------------------------------------
     def handle(self, text: str) -> ChatReply:
         text = (text or "").strip()
-        if nz.DEVANAGARI.search(text):           # Hindi voice typing often comes in Devanagari: read it the same way
-            text = re.sub(r"\s+", " ", nz.romanise_devanagari(text)).strip()
+        self.raw = text                          # their own words, kept as written for the complaint
+        code = switch_to(text)
+        if code:
+            self.switch_language(code)
+            return self.save()
+        spoken = nz.detect_language(text) if text else None
+        if spoken == "hi" and self.lang == "mr":
+            spoken = "mr"                        # short Devanagari ('होय', '25,000') reads like Hindi: a Marathi chat stays Marathi
+        if spoken in ("bn", "mr", "ta", "kn") or (spoken == "hi" and nz.DEVANAGARI.search(text)):
+            self.lang = spoken                   # they wrote in Bengali, Marathi, Tamil, Kannada or Hindi script
+            if self.case:
+                self.case.language = spoken
+        if nz.DEVANAGARI.search(text) or spoken in ("bn", "ta", "kn"):   # read every script the same way
+            text = re.sub(r"\s+", " ", nz.romanise_devanagari(nz.romanise_regional(text))).strip()
         low = nz.normalise(text).lower()
-        if self.stage in ("new", "menu", "after_check", "done") and len(re.findall(r"[a-zA-Z]{2,}", text)) >= 5:
-            self.lang = _lang_of(text, self.lang)
+        if spoken not in ("bn", "mr", "ta", "kn") and self.lang in ("hi", "en") \
+                and self.stage in ("new", "menu", "after_check", "done") and len(re.findall(r"[a-zA-Z]{2,}", text)) >= 5:
+            self.lang = _lang_of(text, self.lang)   # a regional-language chat stays in its language
 
         if text and nz.detect_language(text) == "other":              # Tamil, Bengali...: say so kindly, keep their place
-            self.note("Another Indian script detected: asked kindly for Hindi or English, place kept.")
+            self.note("An Indian script we do not cover yet (e.g. Telugu): listed the languages we do, place kept.")
             self.say(t("other_language", self.lang))
             return self.save()
 
@@ -410,6 +478,9 @@ class Chat:
         self.misses = 0
         case = extract(text, self.case)
         case.language = self.lang
+        raw = getattr(self, "raw", text)
+        if raw != text and text in case.narrative:          # Bengali, Tamil...: the complaint keeps their own words
+            case.narrative = case.narrative.replace(text, raw)
         case.narrative = scrub(case.narrative)
         self.case = case
         has_info = (any(x.amount for x in case.transactions) or case.victim_bank or case.fraudster.phones
@@ -427,6 +498,7 @@ class Chat:
     def do_confirm(self, text: str) -> None:
         said = intent(text)
         if said == "yes" and not _has_detail(text):
+            self.case.pending_fix = None
             self.case.confirmed = True
             self.last_read = readback_line(self.case)
             return self.proceed()
@@ -440,8 +512,17 @@ class Chat:
             self.say(t("fixed", self.lang) + " " + summary(case))
             self.say(_t("confirm", self.lang), buttons=[_t("btn_yes", self.lang)])
             return
+        if case.pending_fix:
+            return self.ask_which(case)
         reason, values = explain_no_change(self.case, text)
         self.say(t(reason, self.lang, **values))
+
+    def ask_which(self, case: Case) -> None:
+        """A number or time that could belong to more than one payment: ask, never guess or add it up."""
+        self.case = case
+        self.note(f"Not sure which payment this belongs to ({case.pending_fix}): asking.")
+        question, buttons = which_payment(case)
+        self.say(question, buttons=buttons)
 
     def proceed(self) -> None:
         q = next_question(self.case)
@@ -467,6 +548,13 @@ class Chat:
 
     def do_answer(self, text: str) -> None:
         case, error = apply_answer(self.case, self.field, text)
+        if error == "which_payment":
+            return self.ask_which(case)
+        if error == "corrected":
+            self.case = case
+            self.note_case("Correction understood in the middle of a question")
+            self.say(t("fixed", self.lang) + " " + summary(case))
+            return self.proceed()
         if error and error != "sms_how":
             self.misses += 1
             if self.misses >= 2:                         # two misses: move on, never trap the person
@@ -565,6 +653,8 @@ class Chat:
             self.case = case
             self.say(t("fixed", self.lang))
             return self.proceed()
+        if case.pending_fix:
+            return self.ask_which(case)
         reason, values = explain_no_change(self.case, text)
         self.say(t(reason, self.lang, **values))
 

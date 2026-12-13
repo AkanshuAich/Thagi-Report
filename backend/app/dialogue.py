@@ -10,6 +10,8 @@ from .extractor import extract, find_amounts, find_times
 from .models import Case, Question, Transaction
 from .sms_parser import SmsFacts
 from .validators import clean_phone, is_valid_phone, is_valid_upi, is_valid_utr
+from .i18n import PHRASE, STRINGS, local_time, pick
+from .llm import llm_configured
 from .vocab import FRAUD_LABELS, NO_WORDS, YES_WORDS
 
 T = {
@@ -22,8 +24,8 @@ T = {
         "en": "Still not clear. Hold the phone close and speak, or type it in the box.",
     },
     "other_language": {
-        "hi": "Abhi Hindi ya English mein boliye, jaldi aur bhashayein aa rahi hain.",
-        "en": "Please speak in Hindi or English for now. More languages are coming soon.",
+        "hi": "Yeh bhasha abhi nahi aati. Hindi, English, বাংলা, मराठी, தமிழ் ya ಕನ್ನಡ mein boliye. Aur bhashayein jaldi aa rahi hain.",
+        "en": "We don't support this language yet. Please speak in Hindi, English, বাংলা, मराठी, தமிழ் or ಕನ್ನಡ. More are coming soon.",
     },
     "sensitive": {
         "hi": "Ruko! OTP, PIN, CVV ya password kisi ko mat bataiye, humein bhi nahi. Humne woh hata diya hai.",
@@ -90,7 +92,15 @@ def is_decline(text: str) -> bool:
 
 
 def t(key: str, lang: str, **kw) -> str:
-    return T[key][lang].format(**kw)
+    return pick(T[key], lang).format(**kw)
+
+
+for _lang, _table in STRINGS.items():                       # Bengali, Marathi, Tamil, Kannada (app/i18n.py)
+    for _key, _text in _table.items():
+        if _key.startswith("T.") and _key[2:] in T:
+            T[_key[2:]][_lang] = _text
+        elif _key.startswith("Q.") and _key[2:] in QUESTIONS:
+            QUESTIONS[_key[2:]][_lang] = _text
 
 
 def rupees(n: int) -> str:
@@ -114,7 +124,9 @@ def fmt_time(hhmm: str | None) -> str:
 
 def summary(case: Case) -> str:
     lang = case.language
-    label = FRAUD_LABELS.get(case.fraud_type, FRAUD_LABELS["other"])[lang]
+    label = pick(FRAUD_LABELS.get(case.fraud_type, FRAUD_LABELS["other"]), lang)
+    if lang in PHRASE:                                        # Bengali, Marathi, Tamil, Kannada
+        return _summary_regional(case, label, PHRASE[lang])
     txns = [x for x in case.transactions if x.amount]
     parts = []
     for x in txns:
@@ -152,6 +164,26 @@ def summary(case: Case) -> str:
     return s
 
 
+def _summary_regional(case: Case, label: str, p: dict) -> str:
+    txns = [x for x in case.transactions if x.amount]
+    parts = []
+    for x in txns:
+        amt = p["amt"].format(a=rupees(x.amount))
+        parts.append(p["at"].format(amt=amt, t=local_time(x.time, case.language)) if x.time else amt)
+    s = p["faced"].format(label=label)
+    if parts:
+        s += " " + p["went"].format(n=len(parts), parts=", ".join(parts))
+        if len(parts) > 1:
+            s += " " + p["total"].format(a=rupees(sum(x.amount for x in txns)))
+    if case.victim_bank:
+        s += " " + p["from_bank"].format(bank=case.victim_bank)
+    if case.fraudster.upi_ids:
+        s += " " + p["f_upi"].format(x=case.fraudster.upi_ids[0])
+    if case.fraudster.phones:
+        s += " " + p["f_phone"].format(x=case.fraudster.phones[0])
+    return s
+
+
 def missing_fields(case: Case) -> list[str]:
     txns = [x for x in case.transactions if x.amount]
     need = []
@@ -174,10 +206,22 @@ def next_question(case: Case) -> Optional[Question]:
     if not need:
         return None
     field = need[0]
-    text = QUESTIONS[field][case.language]
+    text = pick(QUESTIONS[field], case.language)
+    p = PHRASE.get(case.language)
+    if field == "time":
+        paid = [x for x in case.transactions if x.amount]
+        pending = next(x for x in paid if not x.time)
+        if len(paid) > 1 and p:
+            text = p["q_time_of"].format(amt=p["amt"].format(a=rupees(pending.amount)))
+        elif len(paid) > 1:
+            text = (f"{rupees(pending.amount)} rupaye wala payment kitne baje kata? Lagbhag time boliye, jaise '2 baje'."
+                    if case.language == "hi" else
+                    f"Around what time was the ₹{rupees(pending.amount)} payment taken? For example, '2 pm'.")
     if field == "utr":
         pending = next(x for x in case.transactions if x.amount and not x.utr)
-        if case.language == "hi":
+        if p:
+            text = p["q_sms_for"].format(amt=p["amt"].format(a=rupees(pending.amount)))
+        elif case.language == "hi":
             text = f"Bank ke haal ke SMS bhejiye, ya SMS padh kar sunaiye. {rupees(pending.amount)} rupaye wala SMS hum khud dhoondh lenge."
         else:
             text = f"Send your recent bank SMS, or read one out loud. We will find the one for ₹{rupees(pending.amount)} ourselves."
@@ -197,8 +241,38 @@ def intent(text: str) -> str:
 
 REMOVE_WORDS = re.compile(
     r"\b(hata|hatao|hataiye|hatayein|hata do|hata dijiye|hata dijie|nikal do|nikaal do|nikaliye|remove|delete|cancel|"
-    r"nahi gaye|nahi gaya|nahi kate|nahi kata|nahi kati|did not go|didn'?t go|not deducted|wasn'?t taken|was not taken)\b", re.I)
+    r"nahi gaye|nahi gaya|nahi kate|nahi kata|nahi kati|nahi hua|nahi hui|nahi hue|hua hi nahi|hue hi nahi|"
+    r"did not go|didn'?t go|not deducted|wasn'?t taken|was not taken|never happened|didn'?t happen)\b", re.I)
 NEGATION = re.compile(r"\b(nahi|nahin|nai|not|galat|wrong|instead|balki)\b", re.I)
+ORDINALS = [
+    (0, r"pehl[aei]|pahl[aei]|first|1st|pehle wal[aei]|pehle payment|ek number wal[aei]"),
+    (1, r"dusr[aei]|doosr[aei]|second|2nd|do number wal[aei]"),
+    (2, r"teesr[aei]|tisr[aei]|third|3rd"),
+    (3, r"chauth[aei]|fourth|4th"),
+    (-1, r"aakhr[iy]|akhr[iy]|aakhiri|aakhri|last|antim|baad wal[aei]"),
+]
+ADD_WORDS = re.compile(r"\b(ek aur|aur ek|aur bhi|bhi gaye|bhi kate|bhi kata|naya|nayi|naye|alag payment|new payment|another|"
+                       r"one more|extra|add|jod do|jodo|jod dijiye|teesra payment)\b", re.I)
+ONLY_ONE = re.compile(r"\b(ek hi|sirf ek|bas ek|only one|just one|single)\b", re.I)
+
+
+def _ordinals_all(low: str) -> list[int]:
+    """Every payment named by place, in the order said: 'pehla 2 baje, dusra 2:10' -> [0, 1]."""
+    found = []
+    for idx, pat in ORDINALS:
+        found += [(m.start(), idx) for m in re.finditer(rf"\b({pat})\b", low)]
+    return [idx for _, idx in sorted(found)]
+
+
+def _ordinal(low: str) -> Optional[int]:
+    """'dusra wala', 'the second one', 'last payment' -> which payment (0-based, -1 = the last)."""
+    for idx, pat in ORDINALS:
+        if re.search(rf"\b({pat})\b", low):
+            return idx
+    return None
+
+
+LIST_JOIN = re.compile(r"\b(aur|and|phir|fir|then|plus|tatha|also|uske baad|baad mein)\b|&|\+", re.I)
 
 
 def _key(c: Case) -> tuple:
@@ -221,6 +295,19 @@ def _mentioned(clean: str) -> tuple[list[tuple[int, int]], list[tuple[int, str]]
 
 
 def apply_correction(case: Case, text: str) -> tuple[Case, bool]:
+    """Understand a correction: the rules first; if they change nothing (or would have to ask 'which payment?'),
+    the AI model gets one try (only when LLM_API_KEY is set), and every edit it proposes is checked."""
+    c, changed = _apply_rules(case, text)
+    if not changed and llm_configured() and not case.pending_fix:
+        clean = nz.normalise(text)
+        smart = _ai_fix(case.model_copy(deep=True), text, clean, clean.lower())
+        if smart is not None and _key(smart) != _key(case):
+            smart.pending_fix = None
+            return smart, True
+    return c, changed
+
+
+def _apply_rules(case: Case, text: str) -> tuple[Case, bool]:
     """Understand a spoken correction to the read-back.
 
     - remove:      "70,000 nahi gaye, hata dijiye" / "remove 70,000"
@@ -238,13 +325,73 @@ def apply_correction(case: Case, text: str) -> tuple[Case, bool]:
     values = [v for _, v in amounts]
     neg = NEGATION.search(low)
 
-    # 1. remove a payment
+    # 0. the answer to our own question "22,000 kis payment ki jagah hai?"
+    if _resolve_pending(c, clean, low):
+        return c, True
+    c.pending_fix = None
+    paid = [t for t in c.transactions if t.amount]
+    idx = _ordinal(low)
+    if idx is not None and not -len(paid) <= idx < len(paid):
+        idx = None
+
+    # 1. remove a payment: by its amount, or by its place ("dusra wala nahi hua tha")
     if REMOVE_WORDS.search(low) and values:
         targets = set(values)
         kept = [t for t in c.transactions if t.amount not in targets]
         if len(kept) < len(c.transactions):
             c.transactions = kept
             return c, True
+        return c, False                     # asked to remove a payment that is not in the list: say so, ask nothing
+    if REMOVE_WORDS.search(low) and not values and idx is not None:
+        c.transactions.remove(paid[idx])
+        return c, True
+
+    # 1b. "ek hi payment tha, 25,000": keep that one payment only
+    if ONLY_ONE.search(low) and len(values) == 1 and len(paid) > 1:
+        keep = next((t for t in paid if t.amount == values[0]), None) or paid[0]
+        keep.amount = values[0]
+        if times:
+            keep.time = times[0][1]
+        c.transactions = [keep]
+        return c, True
+
+    # 1c. payments named by their place: "pehla 2 baje, dusra 2:10" / "dusra 22,000 tha" / "the second one was 22000"
+    places = [i for i in _ordinals_all(low) if -len(paid) <= i < len(paid)]
+    if len(places) >= 2 and (len(times) == len(places) or len(values) == len(places)):
+        for n, place in enumerate(places):
+            if len(times) == len(places):
+                paid[place].time = times[n][1]
+            if len(values) == len(places):
+                paid[place].amount = values[n]
+        return c, True
+    if idx is not None and (values or times):
+        target = paid[idx]
+        if values:
+            fresh = [v for v in values if v != target.amount]
+            target.amount = fresh[-1] if fresh else values[-1]
+        if times:
+            target.time = times[-1][1]
+        return c, True
+
+    # 2a. one payment swapped for another, said any way: "20,000 mein bhi 22,000 the", "20,000 ki jagah 22,000",
+    #     "20,000 wala 22,000 tha", "22,000 tha, 20,000 nahi". Exactly two amounts, one already in the list and one
+    #     new, no times, and no 'aur'/'and' between them (that would be a restated list): change only that payment.
+    if len(values) == 2 and not times and values[0] != values[1]:
+        have = {t.amount for t in c.transactions}
+        between = low[amounts[0][0]:amounts[1][0]]
+        between = re.sub(r"^[\d,.\s]+", "", between)                 # drop the first amount's own digits
+        if not LIST_JOIN.search(between):
+            old_value = new_value = None
+            if values[0] in have and values[1] not in have:
+                old_value, new_value = values
+            elif values[1] in have and values[0] not in have and NEGATION.search(low[amounts[1][0]:]):
+                new_value, old_value = values                           # "22,000 tha, 20,000 nahi"
+            if old_value is not None:
+                for t in c.transactions:
+                    if t.amount == old_value:
+                        t.amount = new_value
+                        break
+                return c, True
 
     # 2. "X nahi, Y" -> replace X with Y (exactly two amounts, a 'nahi' between them, the first one exists)
     if len(values) == 2 and NEGATION.search(low[amounts[0][0]:amounts[1][0]]) \
@@ -264,7 +411,26 @@ def apply_correction(case: Case, text: str) -> tuple[Case, bool]:
     if values:
         pairs = pair_amounts_and_times(clean, amounts, times)
         old = [t for t in c.transactions if t.amount]
-        if len(pairs) >= len(old) or all(tm for _, tm in pairs):
+        restated = len(pairs) >= 2 and len(pairs) >= len(old) and (LIST_JOIN.search(low) or all(tm for _, tm in pairs))
+        if len(old) <= 1 and len(pairs) == 1:                  # one payment, one number: that is the fix
+            value, tm = pairs[0]
+            if old:
+                old[0].amount, old[0].time = value, tm or old[0].time
+            else:
+                c.transactions = [Transaction(amount=value, time=tm, bank=c.victim_bank)]
+        elif not restated:
+            # some payments named: a known amount gets its time; a new amount is never added silently
+            for value, tm in pairs:
+                hit = next((o for o in old if o.amount == value), None)
+                if hit:
+                    hit.time = tm or hit.time
+                elif ADD_WORDS.search(low):
+                    c.transactions.append(Transaction(amount=value, time=tm, bank=c.victim_bank))
+                else:
+                    c.pending_fix = {"amount": value, "time": tm}    # ask: "kis payment ki jagah?"
+                    return c, False
+            c.transactions = sort_by_time(c.transactions)
+        else:
             by_amount = {t.amount: t for t in old}
             new_list = []
             for value, tm in pairs:
@@ -272,14 +438,12 @@ def apply_correction(case: Case, text: str) -> tuple[Case, bool]:
                 t = t.model_copy() if t else Transaction(bank=c.victim_bank)
                 t.amount, t.time = value, tm or t.time
                 new_list.append(t)
-            if len(pairs) < len(old):     # only some payments restated: keep the others as they were
-                restated = {v for v, _ in pairs}
-                new_list += [o for o in old if o.amount not in restated and not any(o.time == tm for _, tm in pairs if tm)]
             c.transactions = sort_by_time(new_list)
-        elif len(values) == 1 and len(old) == 1:
-            c.transactions[0].amount = values[0]
-    elif len(times) == 1 and len(c.transactions) == 1:
-        c.transactions[0].time = times[0][1]
+    elif len(times) == 1 and len(paid) == 1:
+        paid[0].time = times[0][1]
+    elif len(times) == 1 and len(paid) > 1 and not any(t.time == times[0][1] for t in paid):
+        c.pending_fix = {"amount": None, "time": times[0][1]}       # ask: "yeh kis payment ka time hai?"
+        return c, False
 
     # 4. bank
     banks = nz.find_banks(clean)
@@ -299,6 +463,106 @@ def apply_correction(case: Case, text: str) -> tuple[Case, bool]:
     return c, _key(c) != before
 
 
+def _resolve_pending(c: Case, clean: str, low: str) -> bool:
+    """Apply our pending question's answer: 'dusra', '25,000 ki jagah', '20,000 wala', 'naya payment'."""
+    p = c.pending_fix
+    if not p:
+        return False
+    paid = [t for t in c.transactions if t.amount]
+    target = None
+    if p.get("amount") and (ADD_WORDS.search(low) or re.search(r"\b(alag|new|separate|different)\b", low)):
+        target = "new"
+    else:
+        idx = _ordinal(low)
+        if idx is not None and -len(paid) <= idx < len(paid):
+            target = paid[idx]
+        else:
+            said = {v for _, v in _mentioned(clean)[0]}
+            hits = [t for t in paid if t.amount in said and t.amount != p.get("amount")]
+            if len(hits) == 1:
+                target = hits[0]
+    if target is None:
+        return False
+    if target == "new":
+        c.transactions.append(Transaction(amount=p["amount"], time=p.get("time"), bank=c.victim_bank))
+    else:
+        if p.get("amount"):
+            target.amount = p["amount"]
+        if p.get("time"):
+            target.time = p["time"]
+    c.pending_fix = None
+    from .extractor import sort_by_time
+    c.transactions = sort_by_time(c.transactions)
+    return True
+
+
+def which_payment(case: Case) -> tuple[str, list[str]]:
+    """Our question when a number or time could belong to more than one payment, with tap buttons."""
+    p = case.pending_fix or {}
+    paid = [t for t in case.transactions if t.amount]
+    hi = case.language == "hi"
+    r = PHRASE.get(case.language)
+    if r:                                                     # Bengali, Marathi, Tamil, Kannada
+        options = ", ".join(f"'{r['places'][i] if i < 4 else i + 1}' ({rupees(t.amount)})" for i, t in enumerate(paid))
+        if p.get("amount"):
+            text = r["which_amt"].format(what=r["amt"].format(a=rupees(p["amount"])), options=options)
+            buttons = [r["btn_replace"].format(a=rupees(t.amount)) for t in paid] + [r["btn_separate"]]
+        else:
+            text = r["which_time"].format(when=local_time(p["time"], case.language), options=options)
+            buttons = [r["btn_that"].format(a=rupees(t.amount)) for t in paid]
+        return text, buttons if len(buttons) <= 3 else []
+    places = ["pehla", "dusra", "teesra", "chautha"] if hi else ["first", "second", "third", "fourth"]
+    options = ", ".join(f"'{places[i] if i < 4 else i + 1}' ({rupees(t.amount)})" for i, t in enumerate(paid))
+    if p.get("amount"):
+        what = f"{rupees(p['amount'])} rupaye" if hi else f"₹{rupees(p['amount'])}"
+        text = (f"{what} kis payment ki jagah hai? Boliye {options}. Agar yeh alag payment tha to 'alag payment' boliye."
+                if hi else f"Which payment should {what} replace? Say {options}, or 'separate payment' if it was a different one.")
+        buttons = [f"{rupees(t.amount)} ki jagah" if hi else f"Replace {rupees(t.amount)}" for t in paid]
+        buttons.append("Alag payment hai" if hi else "A separate payment")
+    else:
+        when = fmt_time(p.get("time"))
+        text = (f"{when} kis payment ka time hai? Boliye {options}." if hi
+                else f"Which payment was at {when}? Say {options}.")
+        buttons = [f"{rupees(t.amount)} wala" if hi else f"The {rupees(t.amount)} one" for t in paid]
+    return text, buttons if len(buttons) <= 3 else []
+
+
+def _ai_fix(c: Case, text: str, clean: str, low: str) -> Optional[Case]:
+    """Let the AI model read a correction the rules missed, then check every edit before using it.
+
+    The model may only use numbers and times the person actually said, may add a payment only when the person
+    said to add one, and the person still hears the new read-back and confirms it.
+    """
+    from .extractor import sort_by_time
+    from .llm import understand_fix
+    paid = [t for t in c.transactions if t.amount]
+    edits = understand_fix([{"payment": i + 1, "amount": t.amount, "time": t.time} for i, t in enumerate(paid)], text)
+    if not edits:
+        return None
+    said_numbers = {int(n) for n in re.findall(r"\d+", clean)}
+    said_times = {v for _, v in find_times(clean)} | ({bare_hour(clean)} - {None})
+    new = c.model_copy(deep=True)
+    new_paid = [t for t in new.transactions if t.amount]
+    gone = []
+    for e in edits[:4]:
+        op, n = e.get("op"), e.get("payment")
+        t = new_paid[n - 1] if isinstance(n, int) and 1 <= n <= len(new_paid) else None
+        if op == "set_amount" and t is not None and e.get("amount") in said_numbers:
+            t.amount = int(e["amount"])
+        elif op == "set_time" and t is not None and e.get("time") in said_times:
+            t.time = e["time"]
+        elif op == "remove" and t is not None:
+            gone.append(t)
+        elif op == "add" and e.get("amount") in said_numbers and ADD_WORDS.search(low):
+            new.transactions.append(Transaction(amount=int(e["amount"]),
+                                                time=e.get("time") if e.get("time") in said_times else None,
+                                                bank=new.victim_bank))
+        else:
+            return None                                       # one edit we cannot check: use none of them
+    new.transactions = sort_by_time([t for t in new.transactions if t not in gone])
+    return new
+
+
 def explain_no_change(case: Case, text: str) -> tuple[str, dict]:
     """Nothing changed: was it already right, or a payment that is not in the list, or not understood?"""
     clean = nz.normalise(text)
@@ -312,10 +576,76 @@ def explain_no_change(case: Case, text: str) -> tuple[str, dict]:
     return "not_understood_fix", {}
 
 
+HOUR_WORDS = {"ek": 1, "do": 2, "teen": 3, "tin": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6,
+              "che": 6, "chhah": 6, "chah": 6, "saat": 7, "aath": 8, "ath": 8, "nau": 9, "das": 10, "dus": 10,
+              "gyarah": 11, "gyara": 11, "barah": 12, "bara": 12, "one": 1, "two": 2, "three": 3, "four": 4,
+              "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
+HOUR_FILLER = {"baje", "baj", "bje", "bajay", "bajey", "bajke", "ke", "aas", "paas", "aaspaas", "around", "about",
+               "lagbhag", "takriban", "kareeb", "karib", "approx", "at", "pe", "par", "tha", "the", "thi", "hoga",
+               "shayad", "maybe", "o'clock", "oclock", "hi", "ji"}
+PERIOD_WORDS = {"subah", "dopahar", "shaam", "sham", "raat", "rat", "morning", "afternoon", "evening", "night"}
+
+
+def bare_hour(clean: str) -> Optional[str]:
+    """An answer to 'kitne baje?' that is only an hour: "do", "2", "2 baj", "dhai", "saadhe teen", "shaam 5".
+
+    Only used for that question, where a lone "do" can only mean 2 o'clock. Same afternoon rule as find_times.
+    """
+    words = [w for w in re.sub(r"[^\w ]", " ", clean.lower()).split() if w not in HOUR_FILLER]
+    period = words.pop(0) if words and words[0] in PERIOD_WORDS else ""
+    minutes = 0
+    if words and words[0] in ("saadhe", "sade", "sadhe", "saade"):
+        minutes = 30
+        words.pop(0)
+    if len(words) != 1:
+        return None
+    w = words[0]
+    if w in ("dhai", "dhaai"):
+        hour, minutes = 2, 30
+    elif w in ("dedh", "der"):
+        hour, minutes = 1, 30
+    elif w.isdigit() and 1 <= int(w) <= 12:
+        hour = int(w)
+    elif w in HOUR_WORDS:
+        hour = HOUR_WORDS[w]
+    else:
+        return None
+    found = find_times(f"{period} {hour}:{minutes:02d} baje".strip())
+    return found[0][1] if found else None
+
+
+FIX_WORDS = re.compile(r"\b(galat|wrong|badal|badlo|change|correct karo|sahi karo|actually|asal mein|darasal|"
+                       r"nahi tha|nahi the|ki jagah|instead)\b", re.I)
+
+
+def _sounds_like_fix(clean: str, low: str, field: str) -> bool:
+    """While we wait for one answer, did the person fix something else? ('2 baje, aur amount 22,000 tha')"""
+    times = find_times(clean)
+    bare_numbers = _mentioned(clean)[0] if field != "fraudster" else []   # '12345' there is a wrong phone number
+    if find_amounts(clean, [(p, p + 5) for p, _ in times]) or bare_numbers:
+        return True                     # a money amount ("22,000 wala 2 baje", "dusra 22,000 tha") is never a time answer
+    return bool((_ordinals_all(low) and times) or (FIX_WORDS.search(low) and times))
+
+
 def apply_answer(case: Case, field: str, text: str) -> tuple[Case, Optional[str]]:
-    """Fill one missing field. Returns (case, error_key_or_None)."""
+    """Fill one missing field. Returns (case, error_key_or_None).
+
+    Two keys are not errors: 'corrected' (the person fixed a payment instead, or answered our 'which payment?'
+    question) and 'which_payment' (they said a number we must place: ask which payment it belongs to).
+    """
     c = case.model_copy(deep=True)
     clean = nz.normalise(text)
+    low = clean.lower()
+    if c.pending_fix:
+        if _resolve_pending(c, clean, low):
+            return c, "corrected"
+        c.pending_fix = None
+    if field not in ("amount", "utr") and _sounds_like_fix(clean, low, field):
+        fixed, changed = apply_correction(c, text)
+        if fixed.pending_fix:
+            return fixed, "which_payment"
+        if changed:
+            return fixed, "corrected"
 
     if field == "utr":
         digits = re.sub(r"\D", "", text)
@@ -363,7 +693,7 @@ def apply_answer(case: Case, field: str, text: str) -> tuple[Case, Optional[str]
 
     merged = extract(text, c)
     if field == "time" and len(c.transactions) >= 1:
-        times = [v for _, v in find_times(clean)]
+        times = [v for _, v in find_times(clean)] or [t for t in [bare_hour(clean)] if t]
         empty = [x for x in merged.transactions if x.amount and not x.time]
         for x, tm in zip(empty, times):
             x.time = tm

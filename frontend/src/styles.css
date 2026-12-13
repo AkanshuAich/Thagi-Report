@@ -541,3 +541,210 @@ kbd { font: 700 0.85rem var(--font); background: var(--surface); border: 1.5px s
 @media (min-width: 960px) { .live-case { max-height: min(78vh, 760px); overflow-y: auto; align-content: start; } }
 .wa__bubble { min-width: 104px; }
 .wa__time { white-space: nowrap; }
+
+/* language picker: six languages, each written in its own script */
+.langpick select { font: inherit; font-weight: 700; padding: 6px 10px; border-radius: var(--radius-sm); border: 1.5px solid var(--line);
+  background: var(--surface); color: var(--text); min-height: 40px; }
+.langpick select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ================================================================================================
+   Home: the name and the promise take turns in six languages; one clear way in
+   ================================================================================================ */
+.home { max-width: 1120px; margin: 0 auto; padding: 20px var(--gutter) 36px; display: grid; gap: 30px; }
+.home__hero { display: grid; gap: 18px; align-items: center; }
+.home__text { display: grid; gap: 14px; justify-items: start; min-width: 0; }
+.home__name { font-size: clamp(2.5rem, 10vw, 4.6rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em;
+  color: var(--ink); min-height: 1.2em; overflow: hidden; padding-bottom: 0.05em; }
+.home__line { margin: -6px 0 0; font-size: clamp(1.25rem, 4.8vw, 1.8rem); font-weight: 700; line-height: 1.25; color: var(--ok);
+  min-height: 2.5em; }
+.home__swap { display: inline-block; animation: home-in 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.home__swap--late { animation-delay: 90ms; }
+@keyframes home-in { from { opacity: 0; transform: translateY(0.4em); } }
+.home__lead { margin: 0; color: var(--muted); font-size: 1.08rem; max-width: 52ch; }
+.home__cta { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+.home__start { font-size: 1.12rem; min-height: 54px; padding: 12px 26px; }
+.home__call { min-height: 54px; display: inline-flex; align-items: center; }
+.home__langs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.home__pick { color: var(--muted); font-size: 0.92rem; margin-right: 2px; }
+.home__chip { font: inherit; font-weight: 700; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line);
+  border-radius: 999px; padding: 6px 14px; min-height: 42px; cursor: pointer; transition: border-color 300ms, background 300ms; }
+.home__chip:hover { border-color: var(--ink); }
+.home__chip.is-on { border-color: var(--ink); background: var(--ink-wash); }
+.home__chip:focus-visible, .home__start:focus-visible, .home__call:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.home__seal { position: relative; width: clamp(120px, 34vw, 270px); aspect-ratio: 1; justify-self: center; color: var(--ink); }
+.home__ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: turn 26s linear infinite; }
+.home__ring text { font-size: 15px; font-weight: 800; letter-spacing: 1px; fill: var(--ink); }
+.home__core { position: absolute; inset: 19%; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center;
+  box-shadow: 0 0 0 10px var(--ink-wash); }
+:root[data-theme="dark"] .home__core { color: var(--paper); }
+.home__caps h2 { font-size: 1.3rem; color: var(--ink); margin-bottom: 12px; }
+.home__caps ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.home__caps li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; }
+.home__icon { font-size: 1.6rem; line-height: 1.2; }
+.home__caps h3 { margin: 0 0 2px; font-size: 1.04rem; color: var(--text); }
+.home__caps p { margin: 0; color: var(--muted); font-size: 0.96rem; }
+.home__trust { margin: 0; text-align: center; color: var(--muted); font-size: 0.92rem; }
+@media (min-width: 900px) {
+  .home { padding-top: 40px; gap: 40px; }
+  .home__hero { grid-template-columns: 1.35fr 1fr; min-height: 52vh; }
+  .home__line { min-height: 1.4em; }
+  .home__caps ul { grid-template-columns: repeat(4, 1fr); }
+  .home__caps li { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .home__seal { order: -1; justify-self: start; width: 96px; }
+  .home__start { flex: 1 1 100%; }
+  .home__call { flex: 1 1 100%; justify-content: center; }
+  .home__pick { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .home__swap, .home__ring { animation: none; } }
+
+/* Bengali, Tamil and Kannada: the phone's own fonts for those scripts */
+body { font-family: "Mukta", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Kannada", system-ui, sans-serif; }
+
+/* navigation icons (small, beside the label, on a big screen) */
+.sitenav a { display: inline-flex; align-items: center; gap: 6px; }
+.sitenav__icon { width: 18px; height: 18px; flex: none; }
+
+/* ================================================================================================
+   Phones: works like an app. Tab bar at the bottom, a slim header, the chat filling the screen, and the
+   next action (card + composer) right by the thumb.
+   ================================================================================================ */
+@media (max-width: 720px) {
+  :root { --tabbar: 64px; --gutter: 14px; }
+  body { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); }
+
+  /* bottom tab bar */
+  .shellbar { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 60; padding: 0 4px env(safe-area-inset-bottom);
+    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(20, 30, 70, 0.08); }
+  .sitenav { width: 100%; flex-wrap: nowrap; gap: 0; }
+  .sitenav ul { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 4px 0; gap: 2px; }
+  .sitenav li { flex: 1; }
+  .sitenav__wide { display: none; }
+  .sitenav a { flex-direction: column; justify-content: center; gap: 2px; min-height: 54px; padding: 4px 2px; border-radius: 14px;
+    font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+  .sitenav__icon { width: 22px; height: 22px; }
+  .sitenav a[aria-current="page"] { background: var(--ink-wash); color: var(--ink); }
+  .sitenav .textsize { min-height: 46px; margin: 0 4px; }
+
+  /* slim top: one-line urgent strip, brand + controls, a thin progress bar */
+  .urgent { flex-direction: row; align-items: center; gap: 10px; padding: 8px var(--gutter); font-size: 0.86rem; line-height: 1.3; }
+  .urgent p { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .urgent .btn { padding: 8px 12px; min-height: 40px; white-space: nowrap; flex: none; }
+  .top { grid-template-columns: 1fr auto; grid-template-areas: "brand controls" "steps steps"; gap: 8px; padding: 10px var(--gutter) 6px; }
+  .brand img { width: 30px; height: 30px; }
+  .brand h1 { font-size: 1.12rem; }
+  .brand p { display: none; }
+  .controls { gap: 6px; justify-content: flex-end; }
+  .controls .btn--small { padding: 6px 10px; min-height: 40px; font-size: 0.82rem; }
+  .langpick select { min-height: 40px; padding: 4px 6px; max-width: 132px; font-size: 0.9rem; }
+  .steps { gap: 4px; }
+  .steps li { flex-direction: row; gap: 4px; font-size: 0.76rem; border-top-width: 3px; padding-top: 3px; }
+  .steps li > span:not(.steps__n) { display: none; }
+  .steps li.on > span { display: inline; }
+
+  /* one column, the conversation flows with the page */
+  .layout--phone { padding: 2px var(--gutter) 8px; gap: 10px; }
+  .layout--phone .talk { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 10px; }
+  .layout--phone .log { max-height: none; overflow: visible; padding: 0; }
+  .layout--phone .msg { max-width: 92%; }
+  .layout--phone .work .panel-card, .layout--phone .work .pack { padding: 16px; }
+  .layout--phone .work h2 { font-size: 1.15rem; }
+
+  /* after the story: the composer stays above the tab bar, like a messaging app */
+  .layout--phone .wispr:not(.wispr--big) {
+    position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: 20;
+    grid-template-columns: auto 1fr; grid-template-areas: "seal composer"; gap: 8px; align-items: end;
+    background: var(--paper); margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter) 10px;
+    box-shadow: 0 -10px 16px -10px rgba(20, 30, 70, 0.18);
+  }
+  .layout--phone .wispr:not(.wispr--big) .wispr__side { display: none; }
+  .layout--phone .wispr:not(.wispr--big) .seal { --size: 52px; }
+  .layout--phone .wispr:not(.wispr--big) .seal__ring { display: none; }
+  .layout--phone .wispr:not(.wispr--big) .composer { background: var(--surface); border-radius: 22px; }
+  .layout--phone .wispr:not(.wispr--big) .composer textarea { min-height: 44px; max-height: 120px; font-size: 16px; }
+  .layout--phone .wispr:not(.wispr--big) .composer__bar { padding: 0 6px 6px; }
+  .talk__foot { justify-content: flex-start; }
+  .foot { font-size: 0.8rem; padding-bottom: 12px; }
+}
+@media (max-width: 720px) {
+  .layout--phone .work, .layout--work-first.layout--phone .work { order: 0; }   /* the card sits right above the composer */
+}
+@media (max-width: 720px) {
+  .layout--phone .panel-card--gaps .slip { display: none; }   /* the question stays in view; the summary was checked a step ago */
+  .app:has(.layout--phone) .foot { display: none; }
+}
+
+/* ================================================================================================
+   Alignment pass: every size
+   ================================================================================================ */
+/* header: the brand never wraps, logo centred on its text; controls in one row, same height */
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand > div { min-width: 0; }
+.brand h1 { white-space: nowrap; }
+.brand p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.controls { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+.controls .btn, .langpick select { height: 40px; min-height: 40px; display: inline-flex; align-items: center; }
+.steps li { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* tablets: brand and controls on one line, the steps underneath at full width */
+@media (min-width: 721px) and (max-width: 1023px) {
+  .top { grid-template-columns: 1fr auto; grid-template-areas: "brand controls" "steps steps"; gap: 12px 16px; }
+}
+
+/* home: icons in equal tiles so every title starts at the same line; languages on one clean row */
+.home__icon { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.45rem; line-height: 1;
+  background: var(--ink-wash); border-radius: 12px; }
+.home__caps li { align-items: center; }
+.home__pick { flex-basis: 100%; margin: 0; }
+.home__chip { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 14px; }
+.home__cta .btn { display: inline-flex; align-items: center; justify-content: center; height: 54px; }
+@media (min-width: 600px) and (max-width: 899px) {
+  .home__caps ul { grid-template-columns: 1fr 1fr; }
+  .home__caps li { align-items: start; }
+}
+@media (min-width: 721px) {
+  .home__hero { grid-template-columns: 1.4fr 1fr; }
+  .home__seal { order: 0; justify-self: center; }
+}
+@media (min-width: 900px) {
+  .home__caps li { align-items: start; }
+  .home__line { min-height: 1.3em; }
+}
+
+@media (max-width: 720px) {
+  /* tab bar: four equal tabs; text size is a tab like the others */
+  .sitenav li { flex: 1 1 0; min-width: 0; }
+  .sitenav a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .sitenav .textsize { flex: 1 1 0; height: 54px; min-height: 54px; margin: 4px 0; border: 0; border-radius: 14px;
+    background: transparent; color: var(--muted); align-items: center; }
+  .sitenav .textsize[aria-pressed="true"] { background: var(--ink-wash); color: var(--ink); }
+
+  /* header */
+  .brand h1 { font-size: 1.08rem; }
+  .controls .btn--small { padding: 0 10px; font-size: 0.82rem; }
+  .langpick select { max-width: 128px; }
+
+  /* composer: mic centred on the box, no resize handle */
+  .layout--phone .wispr:not(.wispr--big) { align-items: center; }
+  .layout--phone .composer textarea { resize: none; }
+
+  /* card buttons share the width equally */
+  .layout--phone .panel-card .row { display: flex; gap: 10px; }
+  .layout--phone .panel-card .row > .btn { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; }
+}
+/* alignment pass, part 2 */
+.home__caps li { align-content: start; }                 /* titles on one line across the row of cards */
+.sound__icon { display: none; }
+@media (max-width: 720px) {
+  .sound__icon { display: inline; font-size: 1.05rem; }
+  .sound__text { display: none; }
+  .controls .sound { width: 44px; padding: 0; justify-content: center; }
+}
+/* tablets: the home page stacks like a phone, with the buttons side by side */
+@media (min-width: 721px) and (max-width: 899px) {
+  .home__hero { grid-template-columns: 1fr; }
+  .home__seal { order: -1; justify-self: start; width: 120px; }
+}
+@media (min-width: 600px) { .home__line { min-height: 1.4em; } }   /* one line is enough from tablet width up */

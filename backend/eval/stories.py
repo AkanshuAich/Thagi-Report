@@ -7,7 +7,7 @@ languages, empty input. `expect` is the ground truth from the story text, not wh
 kind:
   complaint      money has gone: the chat must end with a complaint pack
   check          still a warning: the chat must answer with a scam / suspicious alert
-  other_language must answer in Hindi/English that this language is coming soon (no crash)
+  other_language (e.g. Telugu, Gujarati) must answer in Hindi/English, listing the languages we do support (no crash)
   empty          must show the menu
 """
 
@@ -139,8 +139,8 @@ STORIES = [
      "expect": {"level": ["scam", "suspicious", "unknown"]}},
 
     # ---- off-script inputs -------------------------------------------------------------------------
-    {"id": "tamil", "kind": "other_language",
-     "text": "நேற்று என் கணக்கில் இருந்து பணம் எடுக்கப்பட்டது", "expect": {}},
+    {"id": "telugu", "kind": "other_language",                  # Tamil, Bengali, Marathi, Kannada are supported now
+     "text": "నిన్న నా ఖాతా నుండి డబ్బు తీసుకున్నారు", "expect": {}},
     {"id": "empty", "kind": "empty", "text": "", "expect": {}},
 ]
 
@@ -201,6 +201,6 @@ HELD_OUT = [
     {"id": "h_check_en_kyc", "kind": "check",
      "text": "Got an SMS saying my SBI account will be blocked today, click the link to update KYC",
      "expect": {"level": ["scam", "suspicious"]}},
-    {"id": "h_bengali", "kind": "other_language", "text": "আমার অ্যাকাউন্ট থেকে টাকা কেটে নিয়েছে", "expect": {}},
+    {"id": "h_gujarati", "kind": "other_language", "text": "મારા ખાતામાંથી પૈસા કપાઈ ગયા", "expect": {}},
     {"id": "h_greeting", "kind": "empty", "text": "hello", "expect": {}},
 ]

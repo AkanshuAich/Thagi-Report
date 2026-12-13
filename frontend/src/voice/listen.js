@@ -14,7 +14,7 @@ export function listenOnce(lang = "hi", { onStart } = {}) {
   return new Promise((resolve) => {
     const rec = new Rec();
     current = rec;
-    rec.lang = lang === "en" ? "en-IN" : "hi-IN";
+    rec.lang = { en: "en-IN", hi: "hi-IN", bn: "bn-IN", mr: "mr-IN", ta: "ta-IN", kn: "kn-IN" }[lang] || "hi-IN";
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     let said = null;
