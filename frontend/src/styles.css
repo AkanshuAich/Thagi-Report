@@ -769,3 +769,11 @@ body { font-family: "Mukta", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto 
   .sitenav li { min-width: 0; }
   .sitenav a { width: 100%; align-items: center; text-align: center; }
 }
+
+/* phone composer: clear space between the mic seal and the text box (their glow rings no longer touch) */
+@media (max-width: 720px) {
+  .layout--phone .wispr:not(.wispr--big) {
+    grid-template-columns: auto minmax(0, 1fr); column-gap: 18px;
+  }
+  .layout--phone .wispr:not(.wispr--big) .composer { margin-left: 4px; min-width: 0; }
+}
