@@ -748,3 +748,10 @@ body { font-family: "Mukta", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto 
   .home__seal { order: -1; justify-self: start; width: 120px; }
 }
 @media (min-width: 600px) { .home__line { min-height: 1.4em; } }   /* one line is enough from tablet width up */
+/* phones: three equal tabs, nothing else in the bottom bar (text size stays on bigger screens) */
+@media (max-width: 720px) {
+  .sitenav .textsize { display: none; }
+  .sitenav ul { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; padding: 6px 8px; gap: 6px; }
+  .sitenav li { min-width: 0; }
+  .sitenav a { width: 100%; align-items: center; text-align: center; }
+}
