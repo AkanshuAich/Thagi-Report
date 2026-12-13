@@ -141,6 +141,21 @@ export default function ComplaintPack({ pack, id, ui, lang }) {
         </ol>
       )}
 
+      {/* What PDF / print shows: all four outputs, plain black on white. Hidden on screen. */}
+      <div className="print-sheet">
+        <h1>Thagi Report · {id}</h1>
+        <h2>{ui.tabs[0]}</h2>
+        <pre>{pack.call_script}</pre>
+        <h2>{ui.tabs[1]}</h2>
+        <pre>{portalAsText(p)}</pre>
+        <h2>{ui.tabs[2]}</h2>
+        <p>{pack.bank_email.to ? `To: ${pack.bank_email.to}` : ""}{pack.bank_email.phone ? `  ·  ${pack.bank_email.phone}` : ""}</p>
+        <p><b>{pack.bank_email.subject}</b></p>
+        <pre>{pack.bank_email.body}</pre>
+        <h2>{ui.tabs[3]}</h2>
+        <ol>{pack.checklist.map((item, i) => <li key={i}>☐ {item}</li>)}</ol>
+      </div>
+
       <button type="button" className="btn btn--line print-hide" onClick={() => window.print()}>{ui.print}</button>
     </section>
   );

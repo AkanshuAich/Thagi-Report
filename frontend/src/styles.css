@@ -262,11 +262,25 @@ kbd { font: 700 0.85rem var(--font); background: var(--surface); border: 1.5px s
   .wispr--big .seal { --size: 116px; }
 }
 
+.print-sheet { display: none; }
 @media print {
-  .urgent, .top, .foot, .tabs, .row, .talk, .btn, .print-hide { display: none !important; }
-  .app, .layout { display: block; height: auto; }
-  body { background: #fff; color: #000; }
-  .pack { border: 0; padding: 0; }
+  /* always light, whatever the screen theme: the dark palette printed as pale text on white = a blank page */
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --ink: #000 !important; --ink-2: #000 !important; --ink-wash: #fff !important; --paper: #fff !important; --surface: #fff !important;
+    --line: #999 !important; --text: #000 !important; --muted: #333 !important; color-scheme: light;
+  }
+  html, body { background: #fff !important; color: #000 !important; }
+  .shellbar, .sitenav, .urgent, .top, .foot, .talk, .tabs, .row, .btn, .print-hide,
+  .pack > :not(.print-sheet) { display: none !important; }
+  .app, .layout, .work { display: block !important; height: auto !important; min-height: 0 !important; overflow: visible !important; position: static !important; padding: 0 !important; }
+  .work > :not(.pack) { display: none !important; }
+  .pack { display: block !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; background: #fff !important; }
+  .print-sheet { display: block !important; color: #000; font: 12pt/1.45 system-ui, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Kannada", sans-serif; }
+  .print-sheet h1 { font-size: 18pt; margin: 0 0 10pt; }
+  .print-sheet h2 { font-size: 13pt; margin: 14pt 0 4pt; border-bottom: 1px solid #999; break-after: avoid; }
+  .print-sheet pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0 0 6pt; }
+  .print-sheet ol { margin: 0; padding-left: 0; list-style: none; }
+  .print-sheet li { margin: 0 0 4pt; break-inside: avoid; }
 }
 
 /* ---------- SMS the matcher found ---------- */
